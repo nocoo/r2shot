@@ -1,6 +1,7 @@
-# R2Shot 2.0.3 testing
+# R2Shot testing
 
-The locally prepared ZIP is ready for manual acceptance. It has not been tagged, pushed, or published.
+Current build and browser evidence are generated in `dist/verification/`. The dated
+2.0.3 candidate below is historical evidence, not verification of the current tree.
 
 The test framework follows Hooky's current Vitest + jsdom + Puppeteer setup. R2Shot keeps its TypeScript build and Biome linting. Historical 2.0.0 design and store materials remain in `materials/2.0.0/`.
 
@@ -49,7 +50,32 @@ Optional environment variables:
 
 The material generator delegates to this same suite through `scripts/materials/test-extension.cjs`, preserving its screenshots and archive checksum without maintaining a second test implementation.
 
-## Prepared candidate — 2.0.3, 2026-09-17
+## Interface contract — 2026-10-04
+
+The popup and settings share 11/12/14px metadata/body/title tokens, spacing and
+control tokens. Primary actions use 14px uppercase labels; secondary actions use
+12px. Chrome's injected body font is overridden explicitly. Complete official
+Lucide SVGs use 16px display sizing and unchanged 2px strokes; the license ships
+in the extension and reference geometry is checked by unit tests.
+
+The Chrome suite checks both themes, 390/860/1280px settings widths, all ten
+locales, native toolbar-popup sizing without viewport emulation, pending/error/
+success/copy states, one visible icon per action and status, keyboard radio
+selection, reduced motion, and 4.5:1 contrast for enabled primary labels and muted
+copy. The gradient check reads the actual computed background, including its
+lighter endpoint. Completed results replace scope/destination controls so Copy
+URL stays visible in the native toolbar viewport; New restores the controls.
+Interface-only transport/clipboard fixtures stay in the fresh
+browser profile; the preceding capture/signing scenarios still exercise the real
+extension modules with intercepted R2 responses.
+
+Screenshots include `r2shot-popup-working.png`, `r2shot-popup-error.png`,
+`r2shot-popup-native-dark.png`, `r2shot-result-native-dark.png`, and
+`r2shot-settings-mobile-dark.png`. Check native clipboard behavior, your intended
+language, actual toolbar focus, and live bucket/CDN manually before acceptance.
+Do not mistake the unchanged candidate manifest version for a published UI release.
+
+## Prepared candidate — 2.0.3, 2026-09-17 (historical)
 
 `dist/unpacked/` is ready to load in Chrome. It is an exact extraction of `dist/r2shot-2.0.3.zip`, which is 71,416 bytes and contains 24 runtime files. The Chrome suite passed against this unpacked candidate, and every tested runtime hash matches the archive.
 
@@ -67,7 +93,11 @@ These checks ran locally on macOS with Bun 1.4.0 and Chrome for Testing 153.0.80
 
 ## Package and manual acceptance
 
-Use **Load unpacked** at `chrome://extensions/` and select `dist/unpacked/`, or click **Reload** if that directory is already loaded. Confirm the version is 2.0.3. To reproduce the package, run `bun run build:zip` and extract `dist/r2shot-2.0.3.zip` into a separate directory. Automated checks do not mark the following steps as accepted:
+Use a dedicated Chrome test profile. At `chrome://extensions/`, use **Load
+unpacked** to select `dist/unpacked/`, or **Reload** if it is already loaded.
+Confirm its version matches `public/manifest.json`. To reproduce the candidate,
+run `bun run build:zip` and extract `dist/r2shot-<version>.zip` into a separate
+directory. Automated checks do not mark the following steps as accepted:
 
 - [ ] Load existing saved R2 configuration and confirm the bucket, domain, quality, capture limit, and theme survive the upgrade.
 - [ ] Use your scoped R2 credentials to test the connection and save settings. Capture a normal page, copy its URL, and open the public image through your CDN.

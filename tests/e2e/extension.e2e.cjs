@@ -6,6 +6,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const assert = require("node:assert/strict");
 const os = require("node:os");
+const { runUIContract } = require("./ui-contract.cjs");
 const root = path.resolve(__dirname, "../..");
 const { version } = require(path.join(root, "package.json"));
 const extensionPath = path.resolve(
@@ -128,6 +129,11 @@ async function imagePixels(page, bytes, points) {
     "r2shot-settings-light.png",
     "r2shot-popup-light.png",
     "r2shot-result-dark.png",
+    "r2shot-popup-working.png",
+    "r2shot-popup-error.png",
+    "r2shot-settings-mobile-dark.png",
+    "r2shot-popup-native-dark.png",
+    "r2shot-result-native-dark.png",
   ])
     await fs.rm(path.join(output, name), { force: true });
   const server = http.createServer((_request, response) => {
@@ -636,6 +642,18 @@ async function imagePixels(page, bytes, points) {
       "dark",
     );
     record("Light/dark UI and result screenshots from the installed extension");
+    await page.close();
+    await runUIContract({
+      browser,
+      extensionId,
+      settings,
+      content,
+      output,
+      root,
+    });
+    record(
+      "UI tokens, native popup sizing, Lucide states, contrast, locales and reduced motion",
+    );
     assert.deepEqual(errors, []);
     report = {
       version,

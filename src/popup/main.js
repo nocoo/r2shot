@@ -1,6 +1,6 @@
 import { validateR2Config } from "../core/r2-config";
 import { loadConfig } from "../core/storage";
-import { initUI, t } from "../shared/ui";
+import { initUI, showStatus, t } from "../shared/ui";
 
 const captureButton = document.getElementById("capture");
 const scope = document.getElementById("capture-scope");
@@ -12,9 +12,10 @@ let configured = false;
 let busy = false;
 let copyTimer;
 
-function showStatus(message, state = "idle") {
-  status.textContent = message;
-  status.dataset.state = state;
+function resetCopy() {
+  clearTimeout(copyTimer);
+  copyButton.querySelector("[data-i18n]").textContent = t("copyUrl");
+  delete copyButton.dataset.copied;
 }
 
 async function capture() {
@@ -24,9 +25,9 @@ async function capture() {
   captureButton.disabled = true;
   captureButton.setAttribute("aria-busy", "true");
   result.hidden = true;
-  clearTimeout(copyTimer);
-  copyButton.textContent = t("copyUrl");
-  showStatus(t("captureWorking"));
+  resetCopy();
+  captureButton.querySelector("[data-i18n]").textContent = t("capturing");
+  showStatus(status, t("captureWorking"), "working");
   try {
     const response = await chrome.runtime.sendMessage({
       type: "CAPTURE_AND_UPLOAD",
@@ -38,30 +39,30 @@ async function capture() {
     urlInput.value = response.url;
     result.hidden = false;
     captureButton.hidden = true;
-    showStatus(t("uploadComplete"), "success");
+    showStatus(status, t("uploadComplete"), "success");
   } catch (error) {
-    showStatus(error.message || t("captureFailed"), "error");
+    showStatus(status, error.message || t("captureFailed"), "error");
   } finally {
     busy = false;
     scope.disabled = false;
     captureButton.disabled = !configured;
     captureButton.removeAttribute("aria-busy");
+    captureButton.querySelector("[data-i18n]").textContent = t("captureUpload");
   }
 }
 
 async function copy() {
+  resetCopy();
   try {
     await navigator.clipboard.writeText(urlInput.value);
-    copyButton.textContent = t("copied");
-    showStatus(t("copiedToClipboard"), "success");
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => {
-      copyButton.textContent = t("copyUrl");
-    }, 2000);
+    copyButton.querySelector("[data-i18n]").textContent = t("copied");
+    copyButton.dataset.copied = "true";
+    showStatus(status, t("copiedToClipboard"), "success");
+    copyTimer = setTimeout(resetCopy, 2000);
   } catch {
     urlInput.focus();
     urlInput.select();
-    showStatus(t("copyFailed"), "error");
+    showStatus(status, t("copyFailed"), "error");
   }
 }
 
@@ -86,7 +87,8 @@ async function init() {
     result.hidden = true;
     captureButton.hidden = false;
     urlInput.value = "";
-    showStatus("");
+    resetCopy();
+    showStatus(status, "");
   });
   try {
     await initUI();
@@ -102,10 +104,12 @@ async function init() {
     }
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === "local" && changes.r2config)
-        readConfig().catch((error) => showStatus(error.message, "error"));
+        readConfig().catch((error) =>
+          showStatus(status, error.message, "error"),
+        );
     });
   } catch (error) {
-    showStatus(error.message || t("loadFailed"), "error");
+    showStatus(status, error.message || t("loadFailed"), "error");
   }
 }
 

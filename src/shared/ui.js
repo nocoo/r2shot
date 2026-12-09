@@ -4,6 +4,11 @@ export function t(key, substitutions) {
   return chrome.i18n.getMessage(key, substitutions) || key;
 }
 
+export function showStatus(element, message, state = "idle") {
+  element.querySelector("[data-status-message]").textContent = message;
+  element.dataset.state = message ? state : "";
+}
+
 export function applyTheme(theme) {
   if (theme === "light" || theme === "dark")
     document.documentElement.dataset.theme = theme;

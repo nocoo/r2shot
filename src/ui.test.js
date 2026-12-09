@@ -112,6 +112,8 @@ describe("native popup", () => {
     expect(get("page-title").textContent).toBe("A useful article");
     expect(get("capture").disabled).toBe(false);
     expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.querySelector("[data-version]").textContent).toBe("v2.0.0");
+    expect(get("capture-status").dataset.state).toBeUndefined();
     click("settings");
     expect(chrome.runtime.openOptionsPage).toHaveBeenCalled();
   });
@@ -155,8 +157,17 @@ describe("native popup", () => {
     get("capture").dispatchEvent(new MouseEvent("click"));
     expect(chrome.runtime.sendMessage).toHaveBeenCalledTimes(1);
     expect(get("capture-scope").disabled).toBe(true);
+    expect(get("capture").getAttribute("aria-busy")).toBe("true");
+    expect(get("capture-status").dataset.state).toBe("working");
+    expect(get("capture").querySelector("[data-i18n]").textContent).toBe(
+      messages.capturing.message,
+    );
     finish({ success: true, url: "https://images.example.com/a.jpg" });
     await vi.waitFor(() => expect(get("capture-scope").disabled).toBe(false));
+    expect(get("capture").hasAttribute("aria-busy")).toBe(false);
+    expect(
+      get("capture").querySelector('[data-lucide="camera"]'),
+    ).not.toBeNull();
   });
   it.each([{ success: false, error: "Upload denied" }, undefined])(
     "shows failed responses without a success URL",
@@ -191,7 +202,26 @@ describe("native popup", () => {
       expect(get("copy").textContent).toBe(messages.copied.message),
     );
     expect(clipboard).toHaveBeenCalledWith(get("result-url").value);
+    expect(get("copy").dataset.copied).toBe("true");
+    expect(get("copy").querySelector('[data-lucide="copy"]')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(2100);
+    expect(get("copy").textContent).toBe(messages.copyUrl.message);
+    expect(get("copy").dataset.copied).toBeUndefined();
+  });
+  it("clears copied feedback when starting over or a later copy fails", async () => {
+    await setup("popup");
+    click("capture");
+    await vi.waitFor(() => expect(get("result").hidden).toBe(false));
+    click("copy");
+    await vi.waitFor(() => expect(get("copy").dataset.copied).toBe("true"));
+    clipboard.mockRejectedValueOnce(new Error("Denied"));
+    click("copy");
+    await vi.waitFor(() =>
+      expect(get("capture-status").dataset.state).toBe("error"),
+    );
+    expect(get("copy").dataset.copied).toBeUndefined();
+    click("new");
+    expect(get("capture-status").dataset.state).toBe("");
     expect(get("copy").textContent).toBe(messages.copyUrl.message);
   });
   it("selects the URL for manual copying when clipboard access is denied", async () => {
@@ -295,6 +325,33 @@ describe("native settings", () => {
     expect(get("toggle-secret").getAttribute("aria-pressed")).toBe("true");
     click("toggle-secret");
     expect(get("secretAccessKey").type).toBe("password");
+    expect(
+      get("toggle-secret").querySelector('[data-lucide="eye"]'),
+    ).not.toBeNull();
+    expect(
+      get("toggle-secret").querySelector('[data-lucide="eye-off"]'),
+    ).not.toBeNull();
+  });
+  it("shows an accessible save state and preserves action icons", async () => {
+    await setup("settings");
+    let finish;
+    chrome.storage.local.set.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    submit();
+    expect(get("save").disabled).toBe(true);
+    expect(get("save").getAttribute("aria-busy")).toBe("true");
+    expect(get("save-status").dataset.state).toBe("working");
+    submit();
+    expect(chrome.storage.local.set).toHaveBeenCalledTimes(1);
+    finish();
+    await vi.waitFor(() => expect(get("save").disabled).toBe(false));
+    expect(get("save").hasAttribute("aria-busy")).toBe(false);
+    expect(get("save-status").dataset.state).toBe("success");
+    expect(get("save").querySelector('[data-lucide="save"]')).not.toBeNull();
   });
   it("tests unsaved connection fields without persisting them", async () => {
     await setup("settings");
@@ -321,10 +378,16 @@ describe("native settings", () => {
         }),
     );
     click("test-connection");
+    expect(get("test-connection").getAttribute("aria-busy")).toBe("true");
+    expect(get("connection-status").dataset.state).toBe("working");
     input("secretAccessKey", "a-different-secret");
     finish({ success: true });
     await vi.waitFor(() => expect(get("test-connection").disabled).toBe(false));
     expect(get("connection-status").textContent).toBe("");
+    expect(get("test-connection").hasAttribute("aria-busy")).toBe(false);
+    expect(
+      get("test-connection").querySelector('[data-lucide="flask-conical"]'),
+    ).not.toBeNull();
   });
   it("shows failed connection results", async () => {
     await setup("settings");

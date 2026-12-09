@@ -4,7 +4,7 @@ import {
   validateR2Config,
 } from "../core/r2-config";
 import { loadConfig, saveConfig } from "../core/storage";
-import { initUI, setTheme, t } from "../shared/ui";
+import { initUI, setTheme, showStatus, t } from "../shared/ui";
 
 const keys = [
   "endpoint",
@@ -26,15 +26,10 @@ const connectionStatus = document.getElementById("connection-status");
 const qualityRange = document.getElementById("quality-range");
 let testRevision = 0;
 
-function status(element, message, error = false) {
-  element.textContent = message;
-  element.classList.toggle("error", error);
-}
-
 function changed() {
   testRevision++;
-  status(saveStatus, t("unsavedChanges"));
-  status(connectionStatus, "");
+  showStatus(saveStatus, t("unsavedChanges"));
+  showStatus(connectionStatus, "");
   document.getElementById("output-url").textContent =
     `${fields.customDomain.value || "images.example.com"}/YYYY-MM-DD/uuid.jpg`;
 }
@@ -78,30 +73,34 @@ async function save(event) {
   if (saveButton.disabled) return;
   const config = readConfig();
   if (!validate(config)) {
-    status(saveStatus, t("checkFields"), true);
+    showStatus(saveStatus, t("checkFields"), "error");
     return;
   }
   saveButton.disabled = true;
+  saveButton.setAttribute("aria-busy", "true");
+  showStatus(saveStatus, t("loading"), "working");
   try {
     await saveConfig(config);
-    status(saveStatus, t("settingsSaved"));
+    showStatus(saveStatus, t("settingsSaved"), "success");
   } catch (error) {
-    status(saveStatus, error.message || t("saveFailed"), true);
+    showStatus(saveStatus, error.message || t("saveFailed"), "error");
   } finally {
     saveButton.disabled = false;
+    saveButton.removeAttribute("aria-busy");
   }
 }
 
 async function testConnection() {
   const config = readConfig();
   if (!validate(config)) {
-    status(connectionStatus, t("checkFields"), true);
+    showStatus(connectionStatus, t("checkFields"), "error");
     return;
   }
   const revision = ++testRevision;
   testButton.disabled = true;
-  testButton.textContent = t("testing");
-  status(connectionStatus, "");
+  testButton.setAttribute("aria-busy", "true");
+  testButton.querySelector("[data-i18n]").textContent = t("testing");
+  showStatus(connectionStatus, t("testing"), "working");
   try {
     const response = await chrome.runtime.sendMessage({
       type: "VERIFY_CONNECTION",
@@ -110,13 +109,18 @@ async function testConnection() {
     if (revision !== testRevision) return;
     if (!response?.success)
       throw new Error(response?.error || t("connectionError"));
-    status(connectionStatus, t("connectionSuccess"));
+    showStatus(connectionStatus, t("connectionSuccess"), "success");
   } catch (error) {
     if (revision === testRevision)
-      status(connectionStatus, error.message || t("connectionError"), true);
+      showStatus(
+        connectionStatus,
+        error.message || t("connectionError"),
+        "error",
+      );
   } finally {
     testButton.disabled = false;
-    testButton.textContent = t("testConnection");
+    testButton.removeAttribute("aria-busy");
+    testButton.querySelector("[data-i18n]").textContent = t("testConnection");
   }
 }
 
@@ -144,14 +148,16 @@ async function init() {
     .addEventListener("click", (event) => {
       const show = fields.secretAccessKey.type === "password";
       fields.secretAccessKey.type = show ? "text" : "password";
-      event.currentTarget.textContent = t(show ? "hide" : "show");
+      event.currentTarget.querySelector("[data-i18n]").textContent = t(
+        show ? "hide" : "show",
+      );
       event.currentTarget.setAttribute("aria-pressed", String(show));
     });
   document.getElementById("theme").addEventListener("change", async (event) => {
     try {
       await setTheme(event.target.value);
     } catch (error) {
-      status(saveStatus, error.message || t("saveFailed"), true);
+      showStatus(saveStatus, error.message || t("saveFailed"), "error");
     }
   });
   for (const link of document.querySelectorAll("nav a")) {
@@ -170,7 +176,7 @@ async function init() {
     document.getElementById("settings-fields").disabled = false;
     saveButton.disabled = false;
   } catch (error) {
-    status(saveStatus, error.message || t("loadFailed"), true);
+    showStatus(saveStatus, error.message || t("loadFailed"), "error");
   }
 }
 

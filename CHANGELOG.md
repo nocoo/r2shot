@@ -5,6 +5,12 @@ All notable changes to R2Shot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.0.9] - 2026-12-18
+
+### Changed
+
+- Bump `nocoo/base-ci` to `v2026.27` (`a8a318475855`) and pin Node.js `26.15.1` (CVE-2026-143945).
+
 ## [2.0.8] - 2026-11-10
 
 ### Changed

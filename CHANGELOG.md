@@ -5,6 +5,14 @@ All notable changes to R2Shot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.0.10] - 2026-12-19
+
+### Changed
+
+- Migrate toolchain to Bun 1.5.0 (`bun fmt`, `bun lint`, `bun check`, `bun test`, `@types/bun`), replacing Biome, Vitest, `tsc`, and `@types/node`.
+- Replace Husky with `.githooks/` (`pre-commit` and `pre-push` with `osv-scanner`) and remove legacy L1 gate scripts (`scripts/l1-coverage-guard.cjs`, `scripts/l1-gate-selftest.sh`, `tests/selected-run*`).
+- Bump `nocoo/base-ci` to `v2026.28` (`75d55d94f2e5`) using native Bun quality-slot actions (`bun-check`, `bun-lint-fmt`, `bun-test`).
+
 ## [2.0.9] - 2026-12-18
 
 ### Changed

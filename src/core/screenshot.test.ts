@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import { captureVisibleTab, dataUrlToBlob } from "./screenshot";
 
 const mockCaptureVisibleTab = vi.fn();
@@ -9,6 +9,9 @@ vi.stubGlobal("chrome", {
 });
 
 describe("screenshot", () => {
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
   });

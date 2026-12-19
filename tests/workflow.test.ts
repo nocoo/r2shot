@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { handleMessage } from "../src/background/message-handler";
 import { DEFAULT_R2_CONFIG } from "../src/core/r2-config";
 import { saveConfig } from "../src/core/storage";

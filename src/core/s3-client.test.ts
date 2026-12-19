@@ -1,7 +1,6 @@
-// @vitest-environment node
 import { createHash } from "node:crypto";
 import { S3Client } from "@aws-sdk/client-s3";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { DEFAULT_R2_CONFIG } from "./r2-config";
 import { requestR2, signR2Request } from "./s3-client";
 
@@ -95,9 +94,9 @@ describe("native R2 Signature V4", () => {
         body,
         credentials: "omit",
         redirect: "error",
-        signal: expect.any(AbortSignal),
       }),
     );
+    expect(send.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     expect(send.mock.calls[0][1].headers.authorization).toMatch(
       /^AWS4-HMAC-SHA256 /,
     );

@@ -1,40 +1,38 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  spyOn,
+  vi,
+} from "bun:test";
+import * as connection from "../core/connection";
+import * as fullPageScreenshot from "../core/full-page-screenshot";
+import * as r2Config from "../core/r2-config";
 import type { R2Config } from "../core/r2-config";
+import * as screenshot from "../core/screenshot";
+import * as storage from "../core/storage";
+import * as uploader from "../core/uploader";
 import type { CaptureAndUploadRequest } from "../types/messages";
 import { handleMessage } from "./message-handler";
 
-// Mock all core modules
-vi.mock("../core/storage", () => ({
-  loadConfig: vi.fn(),
-}));
-
-vi.mock("../core/screenshot", () => ({
-  captureVisibleTab: vi.fn(),
-  dataUrlToBlob: vi.fn(),
-}));
-
-vi.mock("../core/uploader", () => ({
-  uploadToR2: vi.fn(),
-}));
-
-vi.mock("../core/connection", () => ({
-  verifyR2Connection: vi.fn(),
-}));
-
-vi.mock("../core/r2-config", () => ({
-  validateR2Config: vi.fn(),
-}));
-
-vi.mock("../core/full-page-screenshot", () => ({
-  captureFullPage: vi.fn(),
-}));
-
-import { verifyR2Connection } from "../core/connection";
-import { captureFullPage } from "../core/full-page-screenshot";
-import { validateR2Config } from "../core/r2-config";
-import { captureVisibleTab, dataUrlToBlob } from "../core/screenshot";
-import { loadConfig } from "../core/storage";
-import { uploadToR2 } from "../core/uploader";
+let loadConfig: ReturnType<typeof spyOn<typeof storage, "loadConfig">>;
+let captureVisibleTab: ReturnType<
+  typeof spyOn<typeof screenshot, "captureVisibleTab">
+>;
+let dataUrlToBlob: ReturnType<typeof spyOn<typeof screenshot, "dataUrlToBlob">>;
+let uploadToR2: ReturnType<typeof spyOn<typeof uploader, "uploadToR2">>;
+let verifyR2Connection: ReturnType<
+  typeof spyOn<typeof connection, "verifyR2Connection">
+>;
+let validateR2Config: ReturnType<
+  typeof spyOn<typeof r2Config, "validateR2Config">
+>;
+let captureFullPage: ReturnType<
+  typeof spyOn<typeof fullPageScreenshot, "captureFullPage">
+>;
 
 const baseConfig: R2Config = {
   endpoint: "https://acc.r2.cloudflarestorage.com",
@@ -47,23 +45,44 @@ const baseConfig: R2Config = {
 };
 
 // Mock chrome.tabs.query for full-page capture
+const mockTabsQuery = vi.fn().mockResolvedValue([{ id: 42 }]);
 vi.stubGlobal("chrome", {
   tabs: {
-    query: vi.fn().mockResolvedValue([{ id: 42 }]),
+    query: mockTabsQuery,
   },
 });
 
-// @types/chrome >= 0.1.43 exposes a callback overload whose return type is
-// `void`; narrow to the Promise overload so `mockResolvedValue` type-checks.
-const mockTabsQuery = vi.mocked(
-  chrome.tabs.query as (
-    queryInfo: chrome.tabs.QueryInfo,
-  ) => Promise<chrome.tabs.Tab[]>,
-);
+function setupSpies() {
+  loadConfig = spyOn(storage, "loadConfig");
+  captureVisibleTab = spyOn(screenshot, "captureVisibleTab");
+  dataUrlToBlob = spyOn(screenshot, "dataUrlToBlob");
+  uploadToR2 = spyOn(uploader, "uploadToR2");
+  verifyR2Connection = spyOn(connection, "verifyR2Connection");
+  validateR2Config = spyOn(r2Config, "validateR2Config");
+  captureFullPage = spyOn(fullPageScreenshot, "captureFullPage");
+}
+
+function restoreSpies() {
+  loadConfig.mockRestore();
+  captureVisibleTab.mockRestore();
+  dataUrlToBlob.mockRestore();
+  uploadToR2.mockRestore();
+  verifyR2Connection.mockRestore();
+  validateR2Config.mockRestore();
+  captureFullPage.mockRestore();
+}
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("handleMessage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setupSpies();
+  });
+  afterEach(() => {
+    restoreSpies();
   });
 
   describe("CAPTURE_AND_UPLOAD", () => {
@@ -77,14 +96,14 @@ describe("handleMessage", () => {
       const fakeBlob = new Blob(["img"], { type: "image/jpeg" });
       const fakeCdnUrl = "https://cdn.example.com/2026-02-19/abc.jpg";
 
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(captureVisibleTab).mockResolvedValue(fakeDataUrl);
-      vi.mocked(dataUrlToBlob).mockReturnValue(fakeBlob);
-      vi.mocked(uploadToR2).mockResolvedValue(fakeCdnUrl);
+      captureVisibleTab.mockResolvedValue(fakeDataUrl);
+      dataUrlToBlob.mockReturnValue(fakeBlob);
+      uploadToR2.mockResolvedValue(fakeCdnUrl);
 
       const result = await handleMessage(request);
 
@@ -104,13 +123,13 @@ describe("handleMessage", () => {
       const fakeBlob = new Blob(["full-img"], { type: "image/jpeg" });
       const fakeCdnUrl = "https://cdn.example.com/2026-02-19/full.jpg";
 
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(captureFullPage).mockResolvedValue(fakeBlob);
-      vi.mocked(uploadToR2).mockResolvedValue(fakeCdnUrl);
+      captureFullPage.mockResolvedValue(fakeBlob);
+      uploadToR2.mockResolvedValue(fakeCdnUrl);
 
       const result = await handleMessage(fullPageRequest);
 
@@ -121,11 +140,11 @@ describe("handleMessage", () => {
     });
 
     it("should return error if config is invalid", async () => {
-      vi.mocked(loadConfig).mockResolvedValue({
+      loadConfig.mockResolvedValue({
         ...baseConfig,
         endpoint: "",
       });
-      vi.mocked(validateR2Config).mockReturnValue({
+      validateR2Config.mockReturnValue({
         valid: false,
         errors: { endpoint: "required" },
       });
@@ -139,14 +158,12 @@ describe("handleMessage", () => {
     });
 
     it("should return error if capture fails", async () => {
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(captureVisibleTab).mockRejectedValue(
-        new Error("Tab not found"),
-      );
+      captureVisibleTab.mockRejectedValue(new Error("Tab not found"));
 
       const result = await handleMessage(request);
 
@@ -154,18 +171,14 @@ describe("handleMessage", () => {
     });
 
     it("should return error if upload fails", async () => {
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(captureVisibleTab).mockResolvedValue(
-        "data:image/jpeg;base64,x",
-      );
-      vi.mocked(dataUrlToBlob).mockReturnValue(
-        new Blob(["x"], { type: "image/jpeg" }),
-      );
-      vi.mocked(uploadToR2).mockRejectedValue(new Error("Network error"));
+      captureVisibleTab.mockResolvedValue("data:image/jpeg;base64,x");
+      dataUrlToBlob.mockReturnValue(new Blob(["x"], { type: "image/jpeg" }));
+      uploadToR2.mockRejectedValue(new Error("Network error"));
 
       const result = await handleMessage(request);
 
@@ -178,8 +191,8 @@ describe("handleMessage", () => {
         fullPage: true,
       };
 
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
@@ -199,8 +212,8 @@ describe("handleMessage", () => {
         fullPage: true,
       };
 
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
@@ -224,8 +237,8 @@ describe("handleMessage", () => {
         fullPage: true,
       };
 
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
@@ -248,12 +261,12 @@ describe("handleMessage", () => {
 
   describe("VERIFY_CONNECTION", () => {
     it("should return success when connection is valid", async () => {
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(verifyR2Connection).mockResolvedValue({ ok: true });
+      verifyR2Connection.mockResolvedValue({ ok: true });
 
       const result = await handleMessage({ type: "VERIFY_CONNECTION" });
 
@@ -261,12 +274,12 @@ describe("handleMessage", () => {
     });
 
     it("should return error when connection fails", async () => {
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(verifyR2Connection).mockResolvedValue({
+      verifyR2Connection.mockResolvedValue({
         ok: false,
         error: "Access Denied",
       });
@@ -287,11 +300,11 @@ describe("handleMessage", () => {
         maxScreens: 5,
       };
 
-      vi.mocked(validateR2Config).mockReturnValue({
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(verifyR2Connection).mockResolvedValue({ ok: true });
+      verifyR2Connection.mockResolvedValue({ ok: true });
 
       const result = await handleMessage({
         type: "VERIFY_CONNECTION",
@@ -304,14 +317,12 @@ describe("handleMessage", () => {
     });
 
     it("should return error when verifyR2Connection throws an Error", async () => {
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(verifyR2Connection).mockRejectedValue(
-        new Error("Network timeout"),
-      );
+      verifyR2Connection.mockRejectedValue(new Error("Network timeout"));
 
       const result = await handleMessage({ type: "VERIFY_CONNECTION" });
 
@@ -319,12 +330,12 @@ describe("handleMessage", () => {
     });
 
     it("should return 'Unknown error' when verifyR2Connection throws a non-Error value", async () => {
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(verifyR2Connection).mockRejectedValue("string error");
+      verifyR2Connection.mockRejectedValue("string error");
 
       const result = await handleMessage({ type: "VERIFY_CONNECTION" });
 
@@ -342,7 +353,7 @@ describe("handleMessage", () => {
         maxScreens: 5,
       };
 
-      vi.mocked(validateR2Config).mockReturnValue({
+      validateR2Config.mockReturnValue({
         valid: false,
         errors: { endpoint: "required" },
       });
@@ -360,12 +371,12 @@ describe("handleMessage", () => {
     });
 
     it("should fall back to 'Unknown error' when verifyR2Connection returns ok=false without an error message", async () => {
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(verifyR2Connection).mockResolvedValue({ ok: false });
+      verifyR2Connection.mockResolvedValue({ ok: false });
 
       const result = await handleMessage({ type: "VERIFY_CONNECTION" });
 
@@ -378,12 +389,12 @@ describe("handleMessage", () => {
 
   describe("CAPTURE_AND_UPLOAD non-Error rejection", () => {
     it("should fall back to 'Unknown error' when capture throws a non-Error value", async () => {
-      vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-      vi.mocked(validateR2Config).mockReturnValue({
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
       });
-      vi.mocked(captureVisibleTab).mockRejectedValue("string failure");
+      captureVisibleTab.mockRejectedValue("string failure");
 
       const result = await handleMessage({
         type: "CAPTURE_AND_UPLOAD",
@@ -410,31 +421,35 @@ describe("handleMessage", () => {
 
 it("rejects concurrent captures and releases the lock when the upload finishes", async () => {
   vi.clearAllMocks();
-  vi.mocked(loadConfig).mockResolvedValue(baseConfig);
-  vi.mocked(validateR2Config).mockReturnValue({ valid: true, errors: {} });
-  vi.mocked(captureVisibleTab).mockResolvedValue(
-    "data:image/jpeg;base64,/9j/2Q==",
-  );
-  vi.mocked(dataUrlToBlob).mockReturnValue(new Blob(["jpeg"]));
-  let finish: (value: string) => void = () => {};
-  vi.mocked(uploadToR2).mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-  );
-  const first = handleMessage({ type: "CAPTURE_AND_UPLOAD", fullPage: false });
-  await vi.waitFor(() => expect(uploadToR2).toHaveBeenCalled());
-  expect(
-    await handleMessage({ type: "CAPTURE_AND_UPLOAD", fullPage: false }),
-  ).toEqual({ success: false, error: "A capture is already in progress." });
-  finish("https://cdn.example.com/first.jpg");
-  expect((await first).success).toBe(true);
-  vi.mocked(uploadToR2).mockResolvedValueOnce(
-    "https://cdn.example.com/second.jpg",
-  );
-  expect(
-    (await handleMessage({ type: "CAPTURE_AND_UPLOAD", fullPage: false }))
-      .success,
-  ).toBe(true);
+  setupSpies();
+  try {
+    loadConfig.mockResolvedValue(baseConfig);
+    validateR2Config.mockReturnValue({ valid: true, errors: {} });
+    captureVisibleTab.mockResolvedValue("data:image/jpeg;base64,/9j/2Q==");
+    dataUrlToBlob.mockReturnValue(new Blob(["jpeg"]));
+    let finish: (value: string) => void = () => {};
+    uploadToR2.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const first = handleMessage({
+      type: "CAPTURE_AND_UPLOAD",
+      fullPage: false,
+    });
+    await vi.waitFor(() => expect(uploadToR2).toHaveBeenCalled());
+    expect(
+      await handleMessage({ type: "CAPTURE_AND_UPLOAD", fullPage: false }),
+    ).toEqual({ success: false, error: "A capture is already in progress." });
+    finish("https://cdn.example.com/first.jpg");
+    expect((await first).success).toBe(true);
+    uploadToR2.mockResolvedValueOnce("https://cdn.example.com/second.jpg");
+    expect(
+      (await handleMessage({ type: "CAPTURE_AND_UPLOAD", fullPage: false }))
+        .success,
+    ).toBe(true);
+  } finally {
+    restoreSpies();
+  }
 });

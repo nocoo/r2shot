@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import { DEFAULT_R2_CONFIG, type R2Config } from "./r2-config";
 import { loadConfig, saveConfig } from "./storage";
 
@@ -26,6 +26,9 @@ const chromeStorageMock = {
 vi.stubGlobal("chrome", { storage: chromeStorageMock });
 
 describe("storage", () => {
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     for (const key of Object.keys(mockStorage)) {

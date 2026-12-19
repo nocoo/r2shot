@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import {
   captureFullPage,
   getPageMetrics,
@@ -10,11 +10,12 @@ import {
 const mockExecuteScript = vi.fn();
 const mockCaptureVisibleTab = vi.fn();
 
+const mockTabsGet = vi.fn().mockResolvedValue({ active: true, windowId: 1 });
 vi.stubGlobal("chrome", {
   scripting: { executeScript: mockExecuteScript },
   tabs: {
     captureVisibleTab: mockCaptureVisibleTab,
-    get: vi.fn().mockResolvedValue({ active: true, windowId: 1 }),
+    get: mockTabsGet,
   },
 });
 
@@ -39,6 +40,11 @@ vi.stubGlobal("OffscreenCanvas", MockOffscreenCanvas);
 
 // ── Timers ──────────────────────────────────────────────────────────────
 vi.useFakeTimers();
+
+afterAll(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe("full-page-screenshot", () => {
   beforeEach(() => {
@@ -534,9 +540,7 @@ describe("full-page memory and page safety", () => {
     },
   );
   it("stops before capturing a different active tab", async () => {
-    vi.mocked(
-      chrome.tabs.get as (id: number) => Promise<chrome.tabs.Tab>,
-    ).mockResolvedValueOnce({
+    mockTabsGet.mockResolvedValueOnce({
       active: false,
       windowId: 1,
     } as chrome.tabs.Tab);

@@ -1,16 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import type { R2Config } from "./r2-config";
+import * as s3Client from "./s3-client";
 import { buildPublicUrl, generateObjectKey, uploadToR2 } from "./uploader";
 
-vi.mock("./s3-client", () => ({
-  requestR2: vi.fn().mockResolvedValue(undefined),
-}));
-
-import { requestR2 } from "./s3-client";
-
 describe("uploader", () => {
+  let requestSpy: ReturnType<typeof spyOn<typeof s3Client, "requestR2">>;
   beforeEach(() => {
-    vi.clearAllMocks();
+    requestSpy = spyOn(s3Client, "requestR2").mockResolvedValue(undefined);
+  });
+  afterEach(() => {
+    requestSpy.mockRestore();
   });
 
   describe("generateObjectKey", () => {
@@ -74,7 +73,7 @@ describe("uploader", () => {
     it("uploads actual JPEG bytes with the configured bucket and a unique key", async () => {
       const blob = new Blob(["fake-image"], { type: "image/jpeg" });
       await uploadToR2(config, blob);
-      expect(requestR2).toHaveBeenCalledWith(
+      expect(requestSpy).toHaveBeenCalledWith(
         config,
         "PUT",
         expect.stringMatching(/^\d{4}-\d{2}-\d{2}\/[a-f0-9-]+\.jpg$/),
@@ -92,7 +91,7 @@ describe("uploader", () => {
     });
 
     it("should propagate S3 upload errors", async () => {
-      vi.mocked(requestR2).mockRejectedValueOnce(new Error("Access denied"));
+      requestSpy.mockRejectedValueOnce(new Error("Access denied"));
 
       const blob = new Blob(["fake-image"], { type: "image/jpeg" });
       await expect(uploadToR2(config, blob)).rejects.toThrow("Access denied");

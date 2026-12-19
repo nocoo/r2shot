@@ -24,4 +24,4 @@ Docs: [README](README.md) · [Acceptance](TESTING.md) · [Privacy](PRIVACY.md) �
 Follows `system1-quality` ([quality-slots.yml](.github/workflows/quality-slots.yml)); no automated CD workflow.
 
 - `L2 Runtime`: `N/A` (Chrome extension, no Worker); `P1 Package`: `N/A` (private ZIP via `bun run build:zip`); live R2/CDN acceptance is `manual`.
-- `L1 Unit` enforces 90/90/90/85% ([vitest.config.ts](vitest.config.ts), excl. `src/background/index.ts`, `src/types/**`) and blocks skip/only/empty runs.
+- `L1 Unit` enforces aggregate >=90% lines/functions via `bun test src` + `base-ci` `lcov_gate.ts` ([bunfig.toml](bunfig.toml), excl. `src/background/index.ts`, `src/types/**`); Bun 1.5 LCOV lacks `BRF/BRH` branch records and ignores `/* v8 ignore */` comments, and `S2` blocks skip/only (`bun lint` lacks CSS/HTML/`noDelete`/`noSecrets`; secrets covered by `G1` `gitleaks`, and `popup.html`, `settings.html`, `src/shared/index.css`, `public/**`, `scripts/**` are excluded from `[fmt]`).

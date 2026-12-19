@@ -1,7 +1,23 @@
-// @vitest-environment jsdom
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "bun:test";
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { installDomEnv } from "../tests/dom-env";
 import { initUI } from "./shared/ui";
+
+let restoreDom;
+beforeAll(() => {
+  restoreDom = installDomEnv();
+});
+afterAll(() => {
+  restoreDom?.();
+});
 
 function shape(element) {
   return {

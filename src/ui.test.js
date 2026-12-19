@@ -1,7 +1,24 @@
-// @vitest-environment jsdom
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "bun:test";
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { installDomEnv } from "../tests/dom-env";
 import { DEFAULT_R2_CONFIG } from "./core/r2-config";
+
+let restoreDom;
+beforeAll(() => {
+  restoreDom = installDomEnv();
+});
+afterAll(() => {
+  restoreDom?.();
+});
 
 const messages = JSON.parse(
   readFileSync("public/_locales/en/messages.json", "utf8"),
@@ -447,13 +464,15 @@ describe("native settings", () => {
 });
 
 describe("browser and storage edge cases", () => {
-  it.each([[[]], [[{ id: 1, title: "", url: "" }]]])(
-    "handles unavailable page context",
-    async (tabs) => {
+  for (const [label, tabs] of [
+    ["empty list", []],
+    ["blank tab metadata", [{ id: 1, title: "", url: "" }]],
+  ]) {
+    it(`handles unavailable page context (${label})`, async () => {
       await setup("popup", {}, undefined, tabs);
       expect(get("page-title").textContent).toBe(messages.currentPage.message);
-    },
-  );
+    });
+  }
   it("uses the system theme and defaults for a fresh install", async () => {
     await setup("settings", { r2shot_theme: undefined, r2config: undefined });
     expect(get("theme").value).toBe("system");

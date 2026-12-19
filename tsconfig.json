@@ -15,15 +15,9 @@
     "isolatedModules": true,
     "outDir": "dist",
     "rootDir": ".",
-    "types": ["node", "chrome"],
+    "types": ["bun", "chrome"],
     "allowJs": true
   },
-  "include": [
-    "src/**/*",
-    "tests/**/*",
-    "vite.config.ts",
-    "vitest.config.ts",
-    "vitest.integration.config.ts"
-  ],
+  "include": ["src/**/*", "tests/**/*", "vite.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

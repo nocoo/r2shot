@@ -19,8 +19,7 @@ export interface VerifyConnectionRequest {
 }
 
 export type ExtensionRequest =
-  | CaptureAndUploadRequest
-  | VerifyConnectionRequest;
+  CaptureAndUploadRequest | VerifyConnectionRequest;
 
 export interface SuccessResponse {
   success: true;
@@ -43,5 +42,4 @@ export interface ConnectionErrorResponse {
 
 export type CaptureResponse = SuccessResponse | ErrorResponse;
 export type ConnectionResponse =
-  | ConnectionSuccessResponse
-  | ConnectionErrorResponse;
+  ConnectionSuccessResponse | ConnectionErrorResponse;

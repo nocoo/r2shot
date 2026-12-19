@@ -76,7 +76,7 @@ async function popup() {
 }
 function jpegSize(bytes) {
   assert.equal(bytes.readUInt16BE(0), 0xffd8);
-  for (let position = 2; position < bytes.length; ) {
+  for (let position = 2; position < bytes.length;) {
     if (bytes[position++] !== 0xff) continue;
     const marker = bytes[position++];
     if (marker === 0xd8 || marker === 0xd9) continue;
@@ -93,7 +93,9 @@ function jpegSize(bytes) {
 async function captureEvidence(page, name, selector = "body") {
   await page.bringToFront();
   await page.evaluate(() => window.scrollTo(0, 0));
-  await (await page.$(selector)).screenshot({
+  await (
+    await page.$(selector)
+  ).screenshot({
     path: path.join(output, `${name}.png`),
   });
 }

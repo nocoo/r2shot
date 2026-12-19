@@ -1,19 +1,23 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "bun:test";
-import { captureVisibleTab, dataUrlToBlob } from "./screenshot";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 
 const mockCaptureVisibleTab = vi.fn();
-vi.stubGlobal("chrome", {
-  tabs: {
-    captureVisibleTab: mockCaptureVisibleTab,
-  },
-});
+let captureVisibleTab: typeof import("./screenshot").captureVisibleTab;
+let dataUrlToBlob: typeof import("./screenshot").dataUrlToBlob;
 
 describe("screenshot", () => {
-  afterAll(() => {
+  afterEach(() => {
+    vi.resetModules();
     vi.unstubAllGlobals();
   });
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
+    vi.resetModules();
+    vi.stubGlobal("chrome", {
+      tabs: {
+        captureVisibleTab: mockCaptureVisibleTab,
+      },
+    });
+    ({ captureVisibleTab, dataUrlToBlob } = await import("./screenshot"));
   });
 
   describe("captureVisibleTab", () => {

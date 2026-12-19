@@ -43,6 +43,7 @@ vi.useFakeTimers();
 
 afterAll(() => {
   vi.useRealTimers();
+  vi.resetModules();
   vi.unstubAllGlobals();
 });
 

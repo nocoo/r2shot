@@ -30,7 +30,7 @@
     "materials:check": "node scripts/materials/check.cjs"
   },
   "devDependencies": {
-    "@aws-sdk/client-s3": "3.1178.0",
+    "@aws-sdk/client-s3": "3.1197.0",
     "@types/bun": "1.5.0",
     "@types/chrome": "0.3.10",
     "jsdom": "31.3.0",

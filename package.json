@@ -35,13 +35,13 @@
     "@types/chrome": "0.3.10",
     "jsdom": "31.3.0",
     "puppeteer": "25.19.0",
-    "vite": "8.4.1"
+    "vite": "8.4.5"
   },
   "dependencies": {},
   "overrides": {
     "nanoid": "3.3.19",
     "ws": "^8.23.0",
-    "vite": "^8.4.1",
+    "vite": "^8.4.5",
     "source-map-js": "1.2.2"
   }
 }

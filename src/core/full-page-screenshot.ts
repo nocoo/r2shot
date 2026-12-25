@@ -1,9 +1,28 @@
-import { captureVisibleTab, dataUrlToBlob } from "./screenshot";
+import {
+  abortableDelay,
+  captureVisibleTab,
+  dataUrlToBlob,
+  withTimeout,
+} from "./screenshot";
 
 declare global {
   interface Window {
     // Kept in the extension's isolated world, only for the current capture.
     __r2shotScrollTarget?: Element;
+  }
+}
+
+export class CaptureTabChangedError extends Error {
+  constructor() {
+    super("The active tab changed. Return to the page and capture again.");
+    this.name = "CaptureTabChangedError";
+  }
+}
+
+export class CapturePageNavigatedError extends Error {
+  constructor() {
+    super("The page navigated during capture. Please try again.");
+    this.name = "CapturePageNavigatedError";
   }
 }
 
@@ -21,78 +40,98 @@ export interface PageMetrics {
   scrollArea?: { top: number; height: number };
 }
 
-/**
- * Delay helper – gives the page time to settle after scrolling.
- */
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+const SCRIPT_TIMEOUT_MS = 15000;
 
 /**
  * Inject a content script that scrolls to the very top of the page
  * and returns the page dimensions.
  */
-export async function getPageMetrics(tabId: number): Promise<PageMetrics> {
-  const results = await chrome.scripting.executeScript({
-    target: { tabId },
-    // v8 ignore next: content script runs in page context, not testable in Node
-    func: /* v8 ignore start */ () => {
-      delete window.__r2shotScrollTarget;
-      const root = document.scrollingElement ?? document.documentElement;
-      let target: Element | undefined;
-      if (root.scrollHeight <= window.innerHeight + 1) {
-        let largestArea = 0;
-        // ponytail: use the largest visible scroller; independent panes would need target selection.
-        for (const element of document.querySelectorAll("body, body *")) {
-          if (
-            element.scrollHeight <= element.clientHeight + 1 ||
-            element.clientHeight < window.innerHeight / 2 ||
-            element.clientWidth < 1
-          )
-            continue;
-          const rect = element.getBoundingClientRect();
-          const top = rect.top + element.clientTop;
-          const visibleWidth =
-            Math.min(window.innerWidth, rect.right) - Math.max(0, rect.left);
-          const style = getComputedStyle(element);
-          if (
-            top < 0 ||
-            top + element.clientHeight > window.innerHeight + 1 ||
-            visibleWidth <= 0 ||
-            style.visibility !== "visible" ||
-            !/^(auto|scroll|overlay)$/.test(style.overflowY)
-          )
-            continue;
-          const area = visibleWidth * element.clientHeight;
-          if (area > largestArea) {
-            target = element;
-            largestArea = area;
+export async function getPageMetrics(
+  tabId: number,
+  signal?: AbortSignal,
+): Promise<PageMetrics> {
+  const results = await withTimeout(
+    chrome.scripting.executeScript({
+      target: { tabId },
+      // v8 ignore next: content script runs in page context, not testable in Node
+      func: /* v8 ignore start */ async () => {
+        delete window.__r2shotScrollTarget;
+        const root = document.scrollingElement ?? document.documentElement;
+        let target: Element | undefined;
+        const yieldFrame = async () => {
+          const sched = (
+            globalThis as { scheduler?: { yield?: () => Promise<void> } }
+          ).scheduler;
+          if (typeof sched?.yield === "function") {
+            await sched.yield();
+          } else {
+            await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          }
+        };
+        if (root.scrollHeight <= window.innerHeight + 1) {
+          let largestArea = 0;
+          let sliceStart = performance.now();
+          let inspected = 0;
+          // ponytail: use the largest visible scroller; independent panes would need target selection.
+          for (const element of document.querySelectorAll("body, body *")) {
+            inspected++;
+            if (inspected % 128 === 0 && performance.now() - sliceStart > 45) {
+              await yieldFrame();
+              sliceStart = performance.now();
+            }
+            if (
+              element.scrollHeight <= element.clientHeight + 1 ||
+              element.clientHeight < window.innerHeight / 2 ||
+              element.clientWidth < 1
+            )
+              continue;
+            const rect = element.getBoundingClientRect();
+            const top = rect.top + element.clientTop;
+            const visibleWidth =
+              Math.min(window.innerWidth, rect.right) - Math.max(0, rect.left);
+            const style = getComputedStyle(element);
+            if (
+              top < 0 ||
+              top + element.clientHeight > window.innerHeight + 1 ||
+              visibleWidth <= 0 ||
+              style.visibility !== "visible" ||
+              !/^(auto|scroll|overlay)$/.test(style.overflowY)
+            )
+              continue;
+            const area = visibleWidth * element.clientHeight;
+            if (area > largestArea) {
+              target = element;
+              largestArea = area;
+            }
           }
         }
-      }
-      const metrics = {
-        scrollWidth: root.scrollWidth,
-        scrollHeight: target
-          ? target.scrollHeight + window.innerHeight - target.clientHeight
-          : root.scrollHeight,
-        viewportWidth: window.innerWidth,
-        viewportHeight: window.innerHeight,
-        originalScrollX: target?.scrollLeft ?? window.scrollX,
-        originalScrollY: target?.scrollTop ?? window.scrollY,
-        devicePixelRatio: window.devicePixelRatio,
-        scrollArea: target
-          ? {
-              top: target.getBoundingClientRect().top + target.clientTop,
-              height: target.clientHeight,
-            }
-          : undefined,
-      };
-      window.__r2shotScrollTarget = target;
-      // Scroll to top before capturing
-      (target ?? window).scrollTo({ left: 0, top: 0, behavior: "instant" });
-      return metrics;
-    } /* v8 ignore stop */,
-  });
+        const metrics = {
+          scrollWidth: root.scrollWidth,
+          scrollHeight: target
+            ? target.scrollHeight + window.innerHeight - target.clientHeight
+            : root.scrollHeight,
+          viewportWidth: window.innerWidth,
+          viewportHeight: window.innerHeight,
+          originalScrollX: target?.scrollLeft ?? window.scrollX,
+          originalScrollY: target?.scrollTop ?? window.scrollY,
+          devicePixelRatio: window.devicePixelRatio,
+          scrollArea: target
+            ? {
+                top: target.getBoundingClientRect().top + target.clientTop,
+                height: target.clientHeight,
+              }
+            : undefined,
+        };
+        window.__r2shotScrollTarget = target;
+        // Scroll to top before capturing
+        (target ?? window).scrollTo({ left: 0, top: 0, behavior: "instant" });
+        return metrics;
+      } /* v8 ignore stop */,
+    }),
+    SCRIPT_TIMEOUT_MS,
+    "Failed to read page dimensions.",
+    signal,
+  );
 
   if (!results || results.length === 0 || !results[0].result) {
     throw new Error("Failed to get page metrics");
@@ -104,19 +143,28 @@ export async function getPageMetrics(tabId: number): Promise<PageMetrics> {
 /**
  * Scroll the page to a specific Y position via content script injection.
  */
-export async function scrollTo(tabId: number, y: number): Promise<void> {
-  await chrome.scripting.executeScript({
-    target: { tabId },
-    // v8 ignore next: content script runs in page context, not testable in Node
-    func: /* v8 ignore start */ (scrollY: number) => {
-      (window.__r2shotScrollTarget ?? window).scrollTo({
-        left: 0,
-        top: scrollY,
-        behavior: "instant",
-      });
-    } /* v8 ignore stop */,
-    args: [y],
-  });
+export async function scrollTo(
+  tabId: number,
+  y: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  await withTimeout(
+    chrome.scripting.executeScript({
+      target: { tabId },
+      // v8 ignore next: content script runs in page context, not testable in Node
+      func: /* v8 ignore start */ (scrollY: number) => {
+        (window.__r2shotScrollTarget ?? window).scrollTo({
+          left: 0,
+          top: scrollY,
+          behavior: "instant",
+        });
+      } /* v8 ignore stop */,
+      args: [y],
+    }),
+    SCRIPT_TIMEOUT_MS,
+    "Failed to scroll page.",
+    signal,
+  );
 }
 
 /**
@@ -142,25 +190,48 @@ export async function restoreScroll(
 /** Settle time after each scroll (ms). */
 const SCROLL_SETTLE_MS = 300;
 
+async function verifyActiveTabUnchanged(
+  tabId: number,
+  initialUrl: string | undefined,
+): Promise<chrome.tabs.Tab> {
+  const tab = await chrome.tabs.get(tabId);
+  if (!tab.active) {
+    throw new CaptureTabChangedError();
+  }
+  if (initialUrl !== undefined && tab.url !== initialUrl) {
+    throw new CapturePageNavigatedError();
+  }
+  return tab;
+}
+
 /**
  * Capture a full-page screenshot by scrolling and stitching.
  *
  * Memory strategy:
- * - Each viewport capture is decoded to an ImageBitmap and the data URL is
- *   released immediately.
- * - All bitmaps are drawn onto a single OffscreenCanvas, then closed.
- * - The final canvas is exported to a Blob directly (no intermediate
- *   base64 string for the full image).
+ * - Single-viewport unscaled captures return the JPEG directly with no re-encode.
+ * - Multi-frame captures use lossless PNG viewports decoded to ImageBitmap and
+ *   released immediately after drawing onto an opaque OffscreenCanvas, then
+ *   encoded once to JPEG.
  */
 export async function captureFullPage(
   tabId: number,
   quality: number,
   maxScreens: number,
+  signal?: AbortSignal,
 ): Promise<Blob> {
-  const metrics = await getPageMetrics(tabId);
+  signal?.throwIfAborted();
+  const initialTab = await chrome.tabs.get(tabId);
+  if (!initialTab.active) {
+    throw new CaptureTabChangedError();
+  }
+  const initialUrl = initialTab.url;
+  const metrics = await getPageMetrics(tabId, signal);
   let canvas: OffscreenCanvas | undefined;
+  let navigated = false;
   try {
-    await delay(SCROLL_SETTLE_MS);
+    if (metrics.originalScrollX !== 0 || metrics.originalScrollY !== 0) {
+      await abortableDelay(SCROLL_SETTLE_MS, signal);
+    }
     const { viewportWidth, viewportHeight, devicePixelRatio } = metrics;
     const effectiveHeight = Math.min(
       metrics.scrollHeight,
@@ -183,31 +254,46 @@ export async function captureFullPage(
     const width = Math.max(1, Math.floor(viewportWidth * scale));
     const height = Math.max(1, Math.floor(effectiveHeight * scale));
     const outputScale = height / effectiveHeight;
-    canvas = new OffscreenCanvas(width, height);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Failed to create 2D context for stitching");
-    ctx.imageSmoothingQuality = "high";
     const top = metrics.scrollArea?.top ?? 0;
     const step = metrics.scrollArea?.height ?? viewportHeight;
     const bottom = viewportHeight - top - step;
     const contentHeight = effectiveHeight - top - bottom;
     const totalCaptures = Math.ceil(contentHeight / step);
+
+    // Avoid redundant canvas allocation and double JPEG encoding for a single unscaled viewport.
+    if (
+      totalCaptures === 1 &&
+      !metrics.scrollArea &&
+      effectiveHeight === viewportHeight &&
+      scale === devicePixelRatio
+    ) {
+      signal?.throwIfAborted();
+      const tab = await verifyActiveTabUnchanged(tabId, initialUrl);
+      const dataUrl = await captureVisibleTab(quality, tab.windowId, {
+        format: "jpeg",
+        signal,
+      });
+      await verifyActiveTabUnchanged(tabId, initialUrl);
+      return dataUrlToBlob(dataUrl);
+    }
+
+    canvas = new OffscreenCanvas(width, height);
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) throw new Error("Failed to create 2D context for stitching");
+    ctx.imageSmoothingQuality = "high";
     for (let i = 0; i < totalCaptures; i++) {
+      signal?.throwIfAborted();
       const y = i * step;
       if (i > 0) {
-        await scrollTo(tabId, y);
-        await delay(SCROLL_SETTLE_MS);
+        await scrollTo(tabId, y, signal);
+        await abortableDelay(SCROLL_SETTLE_MS, signal);
       }
-      const tab = await chrome.tabs.get(tabId);
-      if (!tab.active)
-        throw new Error(
-          "The active tab changed. Return to the page and capture again.",
-        );
-      const dataUrl = await captureVisibleTab(quality, tab.windowId);
-      if (!(await chrome.tabs.get(tabId)).active)
-        throw new Error(
-          "The active tab changed. Return to the page and capture again.",
-        );
+      const tab = await verifyActiveTabUnchanged(tabId, initialUrl);
+      const dataUrl = await captureVisibleTab(quality, tab.windowId, {
+        format: "png",
+        signal,
+      });
+      await verifyActiveTabUnchanged(tabId, initialUrl);
       const bitmap = await createImageBitmap(dataUrlToBlob(dataUrl));
       try {
         // The browser clamps the final scroll to the end of the scroll area.
@@ -267,19 +353,27 @@ export async function captureFullPage(
         bitmap.close();
       }
     }
+    signal?.throwIfAborted();
     return await canvas.convertToBlob({
       type: "image/jpeg",
       quality: quality / 100,
     });
+  } catch (err) {
+    if (err instanceof CapturePageNavigatedError) {
+      navigated = true;
+    }
+    throw err;
   } finally {
     if (canvas) {
       canvas.width = 1;
       canvas.height = 1;
     }
-    await restoreScroll(
-      tabId,
-      metrics.originalScrollX,
-      metrics.originalScrollY,
-    ).catch(() => {});
+    if (!navigated) {
+      await restoreScroll(
+        tabId,
+        metrics.originalScrollX,
+        metrics.originalScrollY,
+      ).catch(() => {});
+    }
   }
 }

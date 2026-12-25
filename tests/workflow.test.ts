@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { handleMessage } from "../src/background/message-handler";
 import { DEFAULT_R2_CONFIG } from "../src/core/r2-config";
+import { resetCaptureThrottle } from "../src/core/screenshot";
 import { saveConfig } from "../src/core/storage";
 
 const config = {
@@ -15,6 +16,7 @@ const stored: Record<string, unknown> = {};
 const fetchMock = vi.fn();
 const screenshot = vi.fn();
 beforeEach(() => {
+  resetCaptureThrottle();
   for (const key of Object.keys(stored)) delete stored[key];
   fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 200 }));
   screenshot.mockReset().mockResolvedValue("data:image/jpeg;base64,/9j/2Q==");
@@ -26,7 +28,12 @@ beforeEach(() => {
         set: vi.fn(async (values) => Object.assign(stored, values)),
       },
     },
-    tabs: { captureVisibleTab: screenshot },
+    tabs: {
+      captureVisibleTab: screenshot,
+      query: vi.fn(async () => [
+        { id: 1, windowId: 1, active: true, url: "https://example.com/" },
+      ]),
+    },
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -44,7 +51,7 @@ describe("capture and upload through real validation, encoding and signing", () 
         /^https:\/\/cdn.example.com\/\d{4}-\d{2}-\d{2}\/[a-f0-9-]+\.jpg$/,
       ),
     });
-    expect(screenshot).toHaveBeenCalledWith(undefined, {
+    expect(screenshot).toHaveBeenCalledWith(1, {
       format: "jpeg",
       quality: 90,
     });
@@ -70,7 +77,7 @@ describe("capture and upload through real validation, encoding and signing", () 
       fullPage: false,
     });
     expect(response.success).toBe(true);
-    expect(screenshot).toHaveBeenCalledWith(undefined, {
+    expect(screenshot).toHaveBeenCalledWith(1, {
       format: "jpeg",
       quality: 72,
     });

@@ -1,16 +1,23 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import {
+  CapturePageNavigatedError,
+  CaptureTabChangedError,
   captureFullPage,
   getPageMetrics,
   restoreScroll,
   scrollTo,
 } from "./full-page-screenshot";
+import { resetCaptureThrottle } from "./screenshot";
 
 // ── Chrome API mocks ───────────────────────────────────────────────────
 const mockExecuteScript = vi.fn();
 const mockCaptureVisibleTab = vi.fn();
 
-const mockTabsGet = vi.fn().mockResolvedValue({ active: true, windowId: 1 });
+const mockTabsGet = vi.fn().mockResolvedValue({
+  active: true,
+  windowId: 1,
+  url: "https://example.com/",
+});
 vi.stubGlobal("chrome", {
   scripting: { executeScript: mockExecuteScript },
   tabs: {
@@ -29,10 +36,11 @@ const mockCreateImageBitmap = vi.fn();
 vi.stubGlobal("createImageBitmap", mockCreateImageBitmap);
 
 const mockDrawImage = vi.fn();
+const mockGetContext = vi.fn(() => ({ drawImage: mockDrawImage }));
 const mockConvertToBlob = vi.fn();
 const MockOffscreenCanvas = vi.fn().mockImplementation(function () {
   return {
-    getContext: () => ({ drawImage: mockDrawImage }),
+    getContext: mockGetContext,
     convertToBlob: mockConvertToBlob,
   };
 });
@@ -50,7 +58,14 @@ afterAll(() => {
 describe("full-page-screenshot", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetCaptureThrottle();
     closeFn.mockReset();
+    mockGetContext.mockImplementation(() => ({ drawImage: mockDrawImage }));
+    mockTabsGet.mockResolvedValue({
+      active: true,
+      windowId: 1,
+      url: "https://example.com/",
+    });
   });
 
   // ── getPageMetrics ──────────────────────────────────────────────────
@@ -135,7 +150,6 @@ describe("full-page-screenshot", () => {
   // ── captureFullPage ─────────────────────────────────────────────────
   describe("captureFullPage", () => {
     function setupSingleCapture() {
-      // Page fits in one viewport — no scrolling needed
       const metrics = {
         scrollWidth: 1024,
         scrollHeight: 768,
@@ -146,18 +160,13 @@ describe("full-page-screenshot", () => {
         devicePixelRatio: 1,
       };
 
-      // First call: getPageMetrics, subsequent calls: restoreScroll
       mockExecuteScript.mockResolvedValue([{ result: metrics }]);
-      mockCaptureVisibleTab.mockResolvedValue("data:image/jpeg;base64,abc");
-      mockCreateImageBitmap.mockResolvedValue(makeBitmap(1024, 768));
-      const finalBlob = new Blob(["final"], { type: "image/jpeg" });
-      mockConvertToBlob.mockResolvedValue(finalBlob);
+      mockCaptureVisibleTab.mockResolvedValue("data:image/jpeg;base64,/w==");
 
-      return { metrics, finalBlob };
+      return { metrics };
     }
 
     function setupMultiCapture() {
-      // Page is 2.5 viewports tall → 3 captures
       const metrics = {
         scrollWidth: 800,
         scrollHeight: 1920,
@@ -169,9 +178,7 @@ describe("full-page-screenshot", () => {
       };
 
       mockExecuteScript.mockResolvedValue([{ result: metrics }]);
-      mockCaptureVisibleTab.mockResolvedValue("data:image/jpeg;base64,xyz");
-      // Full viewport bitmaps: 1600×1536 (800×2, 768×2)
-      // The last capture will be cropped
+      mockCaptureVisibleTab.mockResolvedValue("data:image/png;base64,/w==");
       mockCreateImageBitmap.mockResolvedValue(makeBitmap(1600, 1536));
       const finalBlob = new Blob(["stitched"], { type: "image/jpeg" });
       mockConvertToBlob.mockResolvedValue(finalBlob);
@@ -179,38 +186,34 @@ describe("full-page-screenshot", () => {
       return { metrics, finalBlob };
     }
 
-    it("should capture single viewport and return stitched blob", async () => {
-      const { finalBlob } = setupSingleCapture();
+    it("short-circuits single unscaled viewport without double JPEG encoding", async () => {
+      setupSingleCapture();
 
-      const resultPromise = captureFullPage(42, 90, 5);
-      // Advance past SCROLL_SETTLE_MS delay after getPageMetrics + capture throttle
-      await vi.advanceTimersByTimeAsync(1000);
+      const result = await captureFullPage(42, 90, 5);
 
-      const result = await resultPromise;
-
-      expect(result).toBe(finalBlob);
+      expect(result).toBeInstanceOf(Blob);
+      expect(result.type).toBe("image/jpeg");
       expect(mockCaptureVisibleTab).toHaveBeenCalledTimes(1);
-      expect(MockOffscreenCanvas).toHaveBeenCalledWith(1024, 768);
-      expect(mockConvertToBlob).toHaveBeenCalledWith({
-        type: "image/jpeg",
-        quality: 0.9,
+      expect(mockCaptureVisibleTab).toHaveBeenCalledWith(1, {
+        format: "jpeg",
+        quality: 90,
       });
+      expect(MockOffscreenCanvas).not.toHaveBeenCalled();
     });
 
-    it("should capture multiple viewports with scrolling", async () => {
+    it("should capture multiple viewports with lossless PNG frames and opaque 2D context", async () => {
       const { finalBlob } = setupMultiCapture();
 
       const resultPromise = captureFullPage(42, 80, 5);
-      // Need enough time for: settle after metrics + 3 captures × (settle + throttle)
-      await vi.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(4000);
 
       const result = await resultPromise;
 
       expect(result).toBe(finalBlob);
-      // 3 captures for 1920 / 768 = 2.5 → ceil = 3
       expect(mockCaptureVisibleTab).toHaveBeenCalledTimes(3);
-      // Canvas at 2× DPR: 1600 × 3840
+      expect(mockCaptureVisibleTab).toHaveBeenCalledWith(1, { format: "png" });
       expect(MockOffscreenCanvas).toHaveBeenCalledWith(1600, 3840);
+      expect(mockGetContext).toHaveBeenCalledWith("2d", { alpha: false });
       expect(mockConvertToBlob).toHaveBeenCalledWith({
         type: "image/jpeg",
         quality: 0.8,
@@ -221,10 +224,9 @@ describe("full-page-screenshot", () => {
       setupMultiCapture();
 
       const resultPromise = captureFullPage(42, 85, 5);
-      await vi.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(4000);
       await resultPromise;
 
-      // Draw only the new bottom half of the last viewport, after Chrome clamps scrolling.
       expect(mockDrawImage).toHaveBeenLastCalledWith(
         expect.objectContaining({ width: 1600, height: 1536 }),
         0,
@@ -254,7 +256,7 @@ describe("full-page-screenshot", () => {
       mockCreateImageBitmap.mockResolvedValue(makeBitmap(800, 800));
 
       const result = captureFullPage(42, 90, 5);
-      await vi.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(4000);
       await result;
 
       expect(MockOffscreenCanvas).toHaveBeenCalledWith(800, 2060);
@@ -275,24 +277,22 @@ describe("full-page-screenshot", () => {
     });
 
     it("should close all bitmaps after drawing", async () => {
-      setupSingleCapture();
+      setupMultiCapture();
 
       const resultPromise = captureFullPage(42, 90, 5);
-      await vi.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(4000);
       await resultPromise;
 
-      // close() called at least once for each bitmap drawn
-      expect(closeFn).toHaveBeenCalled();
+      expect(closeFn).toHaveBeenCalledTimes(3);
     });
 
     it("should restore scroll position after capture", async () => {
       setupMultiCapture();
 
       const resultPromise = captureFullPage(42, 90, 5);
-      await vi.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(4000);
       await resultPromise;
 
-      // restoreScroll calls executeScript with args [5, 100]
       const restoreCalls = mockExecuteScript.mock.calls.filter(
         (call: unknown[]) => {
           const arg = call[0] as { args?: number[] };
@@ -316,38 +316,21 @@ describe("full-page-screenshot", () => {
       };
 
       mockExecuteScript.mockResolvedValue([{ result: metrics }]);
-      // First capture succeeds
       mockCaptureVisibleTab
-        .mockResolvedValueOnce("data:image/jpeg;base64,ok")
+        .mockResolvedValueOnce("data:image/png;base64,/w==")
         .mockRejectedValueOnce(new Error("Capture failed"));
       mockCreateImageBitmap.mockResolvedValue(makeBitmap(1024, 768));
 
       const resultPromise = captureFullPage(42, 90, 5);
-      // Prevent unhandled rejection warning
       resultPromise.catch(() => {});
-      await vi.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(4000);
 
       await expect(resultPromise).rejects.toThrow("Capture failed");
-      // Should have called close on the bitmap from the successful capture
       expect(closeFn).toHaveBeenCalled();
     });
 
     it("should throw if canvas 2D context is null", async () => {
-      const metrics = {
-        scrollWidth: 1024,
-        scrollHeight: 768,
-        viewportWidth: 1024,
-        viewportHeight: 768,
-        originalScrollX: 0,
-        originalScrollY: 0,
-        devicePixelRatio: 1,
-      };
-
-      mockExecuteScript.mockResolvedValue([{ result: metrics }]);
-      mockCaptureVisibleTab.mockResolvedValue("data:image/jpeg;base64,abc");
-      mockCreateImageBitmap.mockResolvedValue(makeBitmap(1024, 768));
-
-      // Override OffscreenCanvas to return null context
+      setupMultiCapture();
       MockOffscreenCanvas.mockImplementationOnce(function () {
         return {
           getContext: () => null,
@@ -356,7 +339,6 @@ describe("full-page-screenshot", () => {
       });
 
       const resultPromise = captureFullPage(42, 90, 5);
-      // Prevent unhandled rejection warning
       resultPromise.catch(() => {});
       await vi.advanceTimersByTimeAsync(1000);
 
@@ -366,33 +348,19 @@ describe("full-page-screenshot", () => {
     });
 
     it("should still restore scroll even if stitching fails", async () => {
-      const metrics = {
-        scrollWidth: 1024,
-        scrollHeight: 768,
-        viewportWidth: 1024,
-        viewportHeight: 768,
-        originalScrollX: 0,
-        originalScrollY: 50,
-        devicePixelRatio: 1,
-      };
-
-      mockExecuteScript.mockResolvedValue([{ result: metrics }]);
-      mockCaptureVisibleTab.mockResolvedValue("data:image/jpeg;base64,abc");
-      mockCreateImageBitmap.mockResolvedValue(makeBitmap(1024, 768));
+      setupMultiCapture();
       mockConvertToBlob.mockRejectedValue(new Error("convertToBlob failed"));
 
       const resultPromise = captureFullPage(42, 90, 5);
-      // Prevent unhandled rejection warning
       resultPromise.catch(() => {});
-      await vi.advanceTimersByTimeAsync(1000);
+      await vi.advanceTimersByTimeAsync(4000);
 
       await expect(resultPromise).rejects.toThrow("convertToBlob failed");
 
-      // restoreScroll should still have been called (finally block)
       const restoreCalls = mockExecuteScript.mock.calls.filter(
         (call: unknown[]) => {
           const arg = call[0] as { args?: number[] };
-          return arg.args && arg.args[0] === 0 && arg.args[1] === 50;
+          return arg.args && arg.args[0] === 5 && arg.args[1] === 100;
         },
       );
       expect(restoreCalls.length).toBeGreaterThan(0);
@@ -410,19 +378,12 @@ describe("full-page-screenshot", () => {
       };
 
       mockExecuteScript
-        .mockResolvedValueOnce([{ result: metrics }]) // getPageMetrics
-        .mockRejectedValueOnce(new Error("restore failed")); // restoreScroll
-      mockCaptureVisibleTab.mockResolvedValue("data:image/jpeg;base64,abc");
-      mockCreateImageBitmap.mockResolvedValue(makeBitmap(1024, 768));
-      const finalBlob = new Blob(["final"], { type: "image/jpeg" });
-      mockConvertToBlob.mockResolvedValue(finalBlob);
+        .mockResolvedValueOnce([{ result: metrics }])
+        .mockRejectedValueOnce(new Error("restore failed"));
+      mockCaptureVisibleTab.mockResolvedValue("data:image/jpeg;base64,/w==");
 
-      const resultPromise = captureFullPage(42, 90, 5);
-      await vi.advanceTimersByTimeAsync(1000);
-
-      // The captureFullPage promise should still resolve to the stitched blob
-      // because restore failures are intentionally swallowed.
-      await expect(resultPromise).resolves.toBe(finalBlob);
+      const result = await captureFullPage(42, 90, 5);
+      expect(result).toBeInstanceOf(Blob);
     });
   });
 });
@@ -439,9 +400,16 @@ describe("full-page memory and page safety", () => {
   };
   beforeEach(() => {
     vi.clearAllMocks();
+    resetCaptureThrottle();
     closeFn.mockReset();
+    mockGetContext.mockImplementation(() => ({ drawImage: mockDrawImage }));
+    mockTabsGet.mockResolvedValue({
+      active: true,
+      windowId: 1,
+      url: "https://example.com/",
+    });
     mockExecuteScript.mockResolvedValue([{ result: metrics }]);
-    mockCaptureVisibleTab.mockResolvedValue("data:image/jpeg;base64,/9j/2Q==");
+    mockCaptureVisibleTab.mockResolvedValue("data:image/png;base64,/w==");
     mockCreateImageBitmap.mockResolvedValue(makeBitmap(800, 768));
     mockConvertToBlob.mockResolvedValue(new Blob(["image"]));
   });
@@ -482,7 +450,7 @@ describe("full-page memory and page safety", () => {
 
       const result = captureFullPage(42, 90, 100);
       result.catch(() => {});
-      await vi.advanceTimersByTimeAsync(10000);
+      await vi.advanceTimersByTimeAsync(20000);
       await expect(result).resolves.toBeInstanceOf(Blob);
 
       const [width, height] = MockOffscreenCanvas.mock.calls[0];
@@ -544,21 +512,58 @@ describe("full-page memory and page safety", () => {
     mockTabsGet.mockResolvedValueOnce({
       active: false,
       windowId: 1,
+      url: "https://example.com/",
     } as chrome.tabs.Tab);
+    const result = captureFullPage(42, 90, 5);
+    await expect(result).rejects.toBeInstanceOf(CaptureTabChangedError);
+    expect(mockCaptureVisibleTab).not.toHaveBeenCalled();
+  });
+
+  it("stops and skips restoreScroll if the tab navigates mid-capture", async () => {
+    mockTabsGet
+      .mockResolvedValueOnce({
+        active: true,
+        windowId: 1,
+        url: "https://example.com/start",
+      })
+      .mockResolvedValueOnce({
+        active: true,
+        windowId: 1,
+        url: "https://example.com/navigated",
+      });
     const result = captureFullPage(42, 90, 5);
     result.catch(() => {});
     await vi.advanceTimersByTimeAsync(1000);
-    await expect(result).rejects.toThrow("active tab changed");
-    expect(mockCaptureVisibleTab).not.toHaveBeenCalled();
+    await expect(result).rejects.toBeInstanceOf(CapturePageNavigatedError);
+    const restoreCalls = mockExecuteScript.mock.calls.filter(
+      (call: unknown[]) => {
+        const arg = call[0] as { args?: number[] };
+        return arg.args && arg.args.length === 2;
+      },
+    );
+    expect(restoreCalls).toHaveLength(0);
   });
+
+  it("aborts cleanly when signal is triggered mid-capture", async () => {
+    const controller = new AbortController();
+    mockCaptureVisibleTab.mockImplementationOnce(async () => {
+      controller.abort(new DOMException("Capture cancelled", "AbortError"));
+      return "data:image/png;base64,/w==";
+    });
+    const result = captureFullPage(42, 90, 5, controller.signal);
+    result.catch(() => {});
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect(result).rejects.toThrow("Capture cancelled");
+  });
+
   it("releases each viewport before capturing the next one", async () => {
     mockCaptureVisibleTab.mockImplementation(async () => {
       if (mockCaptureVisibleTab.mock.calls.length > 1)
         expect(closeFn.mock.calls.length).toBeGreaterThan(0);
-      return "data:image/jpeg;base64,/9j/2Q==";
+      return "data:image/png;base64,/w==";
     });
     const result = captureFullPage(42, 90, 5);
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(4000);
     await result;
     expect(mockDrawImage).toHaveBeenCalledTimes(3);
     expect(closeFn).toHaveBeenCalledTimes(3);

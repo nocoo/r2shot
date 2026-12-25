@@ -281,7 +281,10 @@ async function runUIContract({
         targetId: tab.targetId,
       });
       const target = await browser.waitForTarget(
-        (target) => target.url() === url && target !== page.target(),
+        (target) =>
+          target.type() === "page" &&
+          target.url() === url &&
+          target !== page.target(),
       );
       const native = await target.asPage();
       native.on("pageerror", (error) => errors.push(error.message));

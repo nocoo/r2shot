@@ -6,6 +6,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const assert = require("node:assert/strict");
 const os = require("node:os");
+const { decodeJpegPixels } = require("./jpeg-pixels.cjs");
 const { runUIContract } = require("./ui-contract.cjs");
 const root = path.resolve(__dirname, "../..");
 const { version } = require(path.join(root, "package.json"));
@@ -67,7 +68,9 @@ async function popup() {
     targetId: tab.targetId,
   });
   const target = await browser.waitForTarget(
-    (target) => target.url() === `chrome-extension://${extensionId}/popup.html`,
+    (target) =>
+      target.type() === "page" &&
+      target.url() === `chrome-extension://${extensionId}/popup.html`,
     { timeout: 15000 },
   );
   const page = watch(await target.asPage());
@@ -100,6 +103,10 @@ async function captureEvidence(page, name, selector = "body") {
   });
 }
 async function imagePixels(page, bytes, points) {
+  const { width, height } = jpegSize(bytes);
+  if (width > 16384 || height > 16384) {
+    return decodeJpegPixels(bytes, points);
+  }
   return page.evaluate(
     async ({ base64, points }) => {
       const image = new Image();
@@ -196,7 +203,7 @@ async function imagePixels(page, bytes, points) {
     });
     console.log(`Browser: ${await browser.version()}`);
     control = await browser.target().createCDPSession();
-    extensionId = await browser.installExtension(testExtensionPath);
+    extensionId = (await browser.installExtension(testExtensionPath)).id;
     const settings = watch(await browser.newPage());
     await settings.goto(`chrome-extension://${extensionId}/settings.html`);
     await settings.waitForSelector("#save:not([disabled])");

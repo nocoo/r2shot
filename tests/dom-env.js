@@ -10,6 +10,7 @@ const KEYS = [
   "Event",
   "MouseEvent",
   "navigator",
+  "localStorage",
 ];
 
 export function installDomEnv() {

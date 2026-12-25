@@ -211,10 +211,11 @@ async function imagePixels(page, bytes, points) {
       await settings.evaluate(() => chrome.runtime.getManifest().version),
       version,
     );
+    const expectedWorkerUrl = `chrome-extension://${extensionId}/${manifest.background.service_worker}`;
     const worker = await browser.waitForTarget(
       (target) =>
         target.type() === "service_worker" &&
-        target.url().includes(extensionId),
+        target.url() === expectedWorkerUrl,
     );
     const session = await worker.createCDPSession();
     session.on("Runtime.exceptionThrown", (event) =>
@@ -401,7 +402,7 @@ async function imagePixels(page, bytes, points) {
     });
     await page.click("#copy");
     await page.waitForFunction(
-      () => document.getElementById("copy").textContent === "Copied!",
+      () => document.getElementById("copy").textContent.trim() === "Copied!",
     );
     assert.equal(
       await page.evaluate(() => window.copiedValue),

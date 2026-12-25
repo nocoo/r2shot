@@ -1,18 +1,64 @@
 import { getVersion } from "./version";
 
+let lastAnnouncement = "";
+let toggleNonce = false;
+
 export function t(key, substitutions) {
   return chrome.i18n.getMessage(key, substitutions) || key;
+}
+
+export function resolveErrorMessage(response, fallbackKey) {
+  if (response?.errorCode) {
+    const localized = chrome.i18n.getMessage(response.errorCode);
+    if (localized) return localized;
+  }
+  return response?.error || t(fallbackKey);
+}
+
+export function announce(message) {
+  const region = document.getElementById("sr-status");
+  if (!region) return;
+  if (!message) {
+    region.textContent = "";
+    lastAnnouncement = "";
+    return;
+  }
+  const text =
+    message === lastAnnouncement && toggleNonce ? `${message}\u00A0` : message;
+  lastAnnouncement = message;
+  toggleNonce = !toggleNonce;
+  region.textContent = "";
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => {
+      region.textContent = text;
+    });
+  } else {
+    region.textContent = text;
+  }
 }
 
 export function showStatus(element, message, state = "idle") {
   element.querySelector("[data-status-message]").textContent = message;
   element.dataset.state = message ? state : "";
+  if (message) announce(message);
 }
 
 export function applyTheme(theme) {
-  if (theme === "light" || theme === "dark")
+  if (theme === "light" || theme === "dark") {
     document.documentElement.dataset.theme = theme;
-  else delete document.documentElement.dataset.theme;
+    try {
+      localStorage.setItem("r2shot_theme", theme);
+    } catch {
+      // Ignore storage failures in sandboxed contexts.
+    }
+  } else {
+    delete document.documentElement.dataset.theme;
+    try {
+      localStorage.removeItem("r2shot_theme");
+    } catch {
+      // Ignore storage failures in sandboxed contexts.
+    }
+  }
 }
 
 export async function setTheme(theme) {
@@ -33,7 +79,9 @@ export async function initUI() {
       else element.textContent = message;
     }
   }
-  document.documentElement.lang = chrome.i18n.getUILanguage().replace("_", "-");
+  const localeLang = chrome.i18n.getMessage("htmlLang");
+  document.documentElement.lang =
+    localeLang || chrome.i18n.getUILanguage().replaceAll("_", "-") || "en";
   for (const element of document.querySelectorAll("[data-version]"))
     element.textContent = `v${getVersion()}`;
   const stored = await chrome.storage.local.get(["r2shot_theme"]);

@@ -58,7 +58,7 @@ describe("official Lucide icons", () => {
       expect(icons.length).toBeGreaterThan(0);
       for (const icon of icons) {
         const name = icon.dataset.lucide;
-        expect(name).toMatch(/^[a-z-]+$/);
+        expect(name).toMatch(/^[a-z0-9-]+$/);
         const original = new DOMParser()
           .parseFromString(
             readFileSync(`tests/fixtures/lucide/${name}.svg`, "utf8"),

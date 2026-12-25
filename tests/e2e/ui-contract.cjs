@@ -3,14 +3,20 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 
 function inspectUI() {
-  const visible = (element) =>
-    element.getClientRects().length &&
-    getComputedStyle(element).visibility !== "hidden";
+  // Basalt v3.8.0 7-tier canonical font scale at 16px root
+  const BASALT_SIZES = ["11px", "12px", "13px", "14px", "15px", "18px", "24px"];
+  const visible = (element) => {
+    if (element.closest(".visually-hidden")) return false;
+    return (
+      element.getClientRects().length > 0 &&
+      getComputedStyle(element).visibility !== "hidden"
+    );
+  };
   const violations = [...document.querySelectorAll("body, body *")]
     .filter(
       (element) =>
         element.namespaceURI === "http://www.w3.org/1999/xhtml" &&
-        !element.matches("script, style, template") &&
+        !element.matches("script, style, template, dialog") &&
         visible(element) &&
         (element.matches("input, select") ||
           [...element.childNodes].some(
@@ -20,7 +26,7 @@ function inspectUI() {
     )
     .flatMap((element) => {
       const size = getComputedStyle(element).fontSize;
-      return ["11px", "12px", "14px"].includes(size)
+      return BASALT_SIZES.includes(size)
         ? []
         : [{ element: element.id || element.tagName, size }];
     });
@@ -29,8 +35,8 @@ function inspectUI() {
     .map((element) => ({
       id: element.id,
       size: getComputedStyle(element).fontSize,
-      expected: element.classList.contains("btn-primary") ? "14px" : "12px",
-      uppercase: getComputedStyle(element).textTransform === "uppercase",
+      expected: element.classList.contains("btn-sm") ? "13px" : "14px",
+      textTransform: getComputedStyle(element).textTransform,
       icons: [...element.querySelectorAll("svg")].filter(visible).length,
     }));
   const statuses = [...document.querySelectorAll(".status")]
@@ -44,26 +50,31 @@ function inspectUI() {
     violations,
     buttons,
     statuses,
-    iconsValid: icons.every(
-      (element) =>
-        element.dataset.lucide &&
+    iconsValid: icons.every((element) => {
+      const style = getComputedStyle(element);
+      return (
+        Boolean(element.dataset.lucide) &&
         element.getAttribute("viewBox") === "0 0 24 24" &&
         element.getAttribute("aria-hidden") === "true" &&
-        getComputedStyle(element).width === "16px" &&
-        getComputedStyle(element).strokeWidth === "2px",
-    ),
+        ["14px", "16px"].includes(style.width)
+      );
+    }),
     overflow: document.documentElement.scrollWidth > innerWidth,
   };
 }
 
 async function verifyUI(page, label) {
   const result = await page.evaluate(inspectUI);
-  assert.deepEqual(result.violations, [], `${label}: typography`);
+  assert.deepEqual(result.violations, [], `${label}: Basalt typography`);
   assert.equal(result.overflow, false, `${label}: horizontal overflow`);
   assert.equal(result.iconsValid, true, `${label}: official icon attributes`);
   for (const button of result.buttons) {
     assert.equal(button.size, button.expected, `${label}: ${button.id} size`);
-    assert.equal(button.uppercase, true, `${label}: ${button.id} uppercase`);
+    assert.equal(
+      button.textTransform,
+      "none",
+      `${label}: ${button.id} Basalt non-uppercase button`,
+    );
     assert.equal(button.icons, 1, `${label}: ${button.id} visible icon`);
   }
   for (const status of result.statuses)
@@ -72,11 +83,6 @@ async function verifyUI(page, label) {
 
 async function verifyContrast(page, theme) {
   await page.mouse.move(0, 0);
-  await page.waitForFunction(() =>
-    getComputedStyle(
-      document.querySelector(".btn-primary"),
-    ).backgroundImage.includes("linear-gradient"),
-  );
   const colors = await page.evaluate(() => {
     const resolve = (value) => {
       const probe = document.createElement("span");
@@ -86,15 +92,18 @@ async function verifyContrast(page, theme) {
       probe.remove();
       return color;
     };
+    const primaryBtn = document.querySelector(".btn-primary");
     return {
-      action: resolve("var(--action)"),
-      start: getComputedStyle(
-        document.querySelector(".btn-primary"),
-      ).backgroundImage.match(/(?:color\(srgb|rgba?)\([^)]*\)/)[0],
-      label: getComputedStyle(document.querySelector(".btn-primary")).color,
-      muted: resolve("var(--muted)"),
-      soft: resolve("var(--soft)"),
-      surface: resolve("var(--surface)"),
+      primary: resolve("var(--primary)"),
+      primaryHover: resolve("var(--primary-hover)"),
+      primaryBg: getComputedStyle(primaryBtn).backgroundColor,
+      primaryLabel: getComputedStyle(primaryBtn).color,
+      link: resolve("var(--link)"),
+      mutedFg: resolve("var(--muted-fg)"),
+      controlBorder: resolve("var(--control-border)"),
+      controlFill: resolve("var(--control-fill)"),
+      card: resolve("var(--card)"),
+      secondary: resolve("var(--secondary)"),
     };
   });
   const luminance = (color) => {
@@ -115,21 +124,28 @@ async function verifyContrast(page, theme) {
       0,
     );
   };
+  const ratio = (a, b) => {
+    const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (high + 0.05) / (low + 0.05);
+  };
   for (const [foreground, background] of [
-    ["label", "action"],
-    ["label", "start"],
-    ["muted", "soft"],
-    ["muted", "surface"],
+    ["primaryLabel", "primary"],
+    ["primaryLabel", "primaryHover"],
+    ["primaryLabel", "primaryBg"],
+    ["link", "card"],
+    ["link", "secondary"],
+    ["mutedFg", "card"],
+    ["mutedFg", "secondary"],
   ]) {
-    const [low, high] = [
-      luminance(colors[foreground]),
-      luminance(colors[background]),
-    ].sort((a, b) => a - b);
     assert(
-      (high + 0.05) / (low + 0.05) >= 4.5,
+      ratio(colors[foreground], colors[background]) >= 4.5,
       `${theme}: ${foreground}/${background} text contrast`,
     );
   }
+  assert(
+    ratio(colors.controlBorder, colors.controlFill) >= 3.0,
+    `${theme}: control border non-text contrast >= 3:1`,
+  );
 }
 
 async function runUIContract({
@@ -149,10 +165,14 @@ async function runUIContract({
     await page.goto(url);
     await page.waitForSelector("#capture:not([disabled])");
     await page.evaluate(() => {
-      chrome.runtime.sendMessage = () =>
-        new Promise((resolve) => {
-          window.finishCapture = resolve;
-        });
+      chrome.runtime.sendMessage = (message) => {
+        if (message?.type === "CAPTURE_AND_UPLOAD") {
+          return new Promise((resolve) => {
+            window.finishCapture = resolve;
+          });
+        }
+        return Promise.resolve({ success: true });
+      };
       Object.defineProperty(navigator, "clipboard", {
         configurable: true,
         value: { writeText: async () => {} },
@@ -177,6 +197,10 @@ async function runUIContract({
         element.getAttribute("aria-busy"),
       ),
       "true",
+    );
+    assert.equal(
+      await page.$eval("#cancel-capture", (element) => element.hidden),
+      false,
     );
     await verifyUI(page, "Popup pending");
     await page.screenshot({
@@ -246,6 +270,14 @@ async function runUIContract({
         await settings.setViewport({ width, height: 900 });
         await verifyUI(settings, `Settings ${theme} ${width}`);
       }
+      assert.notEqual(
+        await settings.$eval(
+          ".sidebar-footer",
+          (element) => getComputedStyle(element).display,
+        ),
+        "none",
+        `Settings ${theme} 390px keeps footer visible`,
+      );
     }
     for (const locale of await fs.readdir(path.join(root, "public/_locales"))) {
       const messages = JSON.parse(
@@ -312,10 +344,14 @@ async function runUIContract({
           path: path.join(output, "r2shot-popup-native-dark.png"),
         });
         await native.evaluate(() => {
-          chrome.runtime.sendMessage = () =>
-            new Promise((resolve) => {
-              window.finishCapture = resolve;
-            });
+          chrome.runtime.sendMessage = (message) => {
+            if (message?.type === "CAPTURE_AND_UPLOAD") {
+              return new Promise((resolve) => {
+                window.finishCapture = resolve;
+              });
+            }
+            return Promise.resolve({ success: true });
+          };
         });
         await native.click("#capture");
         await verifyUI(native, "Native popup pending");
@@ -351,7 +387,7 @@ async function runUIContract({
         await native.click("#new");
         assert.equal(
           await native.$eval(
-            ".scope",
+            ".scope-track",
             (element) => getComputedStyle(element).display,
           ),
           "grid",

@@ -57,6 +57,15 @@ describe("uploader", () => {
         "https://cdn.example.com/screenshots/2026-02-19/abc.jpg",
       );
     });
+
+    it("should reject unsafe domains or traversal object keys", () => {
+      expect(() =>
+        buildPublicUrl("cdn.example.com?", "2026-02-19/abc.jpg"),
+      ).toThrow("Invalid public domain");
+      expect(() => buildPublicUrl("cdn.example.com", "../secret.jpg")).toThrow(
+        "Invalid object key",
+      );
+    });
   });
 
   describe("uploadToR2", () => {
@@ -78,6 +87,7 @@ describe("uploader", () => {
         "PUT",
         expect.stringMatching(/^\d{4}-\d{2}-\d{2}\/[a-f0-9-]+\.jpg$/),
         new TextEncoder().encode("fake-image"),
+        undefined,
       );
     });
 

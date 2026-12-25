@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { S3Client } from "@aws-sdk/client-s3";
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import { DEFAULT_R2_CONFIG } from "./r2-config";
-import { requestR2, signR2Request } from "./s3-client";
+import { R2RequestTimeoutError, requestR2, signR2Request } from "./s3-client";
 
 const config = {
   ...DEFAULT_R2_CONFIG,
@@ -72,17 +72,37 @@ describe("native R2 Signature V4", () => {
   });
 
   it.each([
-    "http://example.com",
-    "https://user:secret@example.com",
-    "https://example.com?token=1",
-    "https://example.com#fragment",
+    "http://example.r2.cloudflarestorage.com",
+    "https://example.com",
+    "https://localhost",
+    "https://127.0.0.1:8443",
+    "https://example.r2.cloudflarestorage.com:8443",
+    "https://example.r2.cloudflarestorage.com/path",
+    "https://user:secret@example.r2.cloudflarestorage.com",
+    "https://example.r2.cloudflarestorage.com?token=1",
+    "https://example.r2.cloudflarestorage.com#fragment",
   ])("rejects unsafe endpoint %s", async (endpoint) => {
     await expect(
       signR2Request({ ...config, endpoint }, "HEAD"),
     ).rejects.toThrow("Invalid R2 endpoint");
   });
 
-  it("sends a signed PUT with no cookies and refuses redirects", async () => {
+  it("rejects traversal bucket names, bad credentials, and traversal keys", async () => {
+    await expect(
+      signR2Request({ ...config, bucketName: ".." }, "HEAD"),
+    ).rejects.toThrow("Invalid bucket name");
+    await expect(
+      signR2Request({ ...config, accessKeyId: "bad,key" }, "HEAD"),
+    ).rejects.toThrow("Invalid access key ID");
+    await expect(
+      signR2Request({ ...config, secretAccessKey: "bad\nsecret" }, "HEAD"),
+    ).rejects.toThrow("Invalid secret access key");
+    await expect(signR2Request(config, "PUT", "../escape.jpg")).rejects.toThrow(
+      "Invalid object key",
+    );
+  });
+
+  it("sends a signed PUT with no cookies, no referrer, and refuses redirects", async () => {
     const send = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
     vi.stubGlobal("fetch", send);
     const body = new Uint8Array([255, 216, 255, 217]);
@@ -93,6 +113,7 @@ describe("native R2 Signature V4", () => {
         method: "PUT",
         body,
         credentials: "omit",
+        referrerPolicy: "no-referrer",
         redirect: "error",
       }),
     );
@@ -100,6 +121,30 @@ describe("native R2 Signature V4", () => {
     expect(send.mock.calls[0][1].headers.authorization).toMatch(
       /^AWS4-HMAC-SHA256 /,
     );
+  });
+
+  it("wraps fetch TimeoutError with cause", async () => {
+    const timeoutErr = new DOMException("signal timed out", "TimeoutError");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(timeoutErr));
+    let caught: unknown;
+    try {
+      await requestR2(config, "HEAD");
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(R2RequestTimeoutError);
+    expect((caught as Error).message).toBe("R2 request timed out.");
+    expect((caught as Error).cause).toBe(timeoutErr);
+  });
+
+  it("propagates caller AbortSignal cancellation", async () => {
+    const controller = new AbortController();
+    const abortErr = new DOMException("aborted", "AbortError");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(abortErr));
+    controller.abort(abortErr);
+    await expect(
+      requestR2(config, "HEAD", "", new Uint8Array(0), controller.signal),
+    ).rejects.toThrow("aborted");
   });
 
   it("sends HEAD with no request body", async () => {

@@ -45,6 +45,76 @@ describe("R2Config validation", () => {
       expect(result.errors.endpoint).toBe(
         "Endpoint URL must start with https://",
       );
+      expect(result.errorCodes.endpoint).toBe("errEndpointHttps");
+    });
+
+    it.each([
+      "https://localhost",
+      "https://127.0.0.1:8443",
+      "https://evil.example.com",
+      "https://r2.cloudflarestorage.com",
+      "https://abc.r2.cloudflarestorage.com:8443",
+      "https://abc.r2.cloudflarestorage.com/extra",
+      "https://@abc.r2.cloudflarestorage.com",
+      "https://abc.r2.cloudflarestorage.com?",
+      "https://abc.r2.cloudflarestorage.com#",
+      "https://abc.r2.cloudflarestorage.com\\evil",
+    ])("should reject non-R2 or unsafe endpoint %s", (endpoint) => {
+      const result = validateR2Config({ ...validConfig, endpoint });
+      expect(result.valid).toBe(false);
+      expect(result.errors.endpoint).toBeDefined();
+    });
+
+    it("should accept regional/jurisdictional R2 endpoints", () => {
+      const result = validateR2Config({
+        ...validConfig,
+        endpoint: "https://abc123.eu.r2.cloudflarestorage.com",
+      });
+      expect(result.valid).toBe(true);
+    });
+
+    it.each(["..", ".", "ab", "UPPER", "bad_bucket", "bad/bucket", "-leading"])(
+      "should reject invalid bucket name %s",
+      (bucketName) => {
+        const result = validateR2Config({ ...validConfig, bucketName });
+        expect(result.valid).toBe(false);
+        expect(result.errorCodes.bucketName).toBe("errBucketInvalid");
+      },
+    );
+
+    it.each(["bad key", "bad,key", "bad/key", "bad\nkey"])(
+      "should reject invalid accessKeyId %j",
+      (accessKeyId) => {
+        const result = validateR2Config({ ...validConfig, accessKeyId });
+        expect(result.valid).toBe(false);
+        expect(result.errorCodes.accessKeyId).toBe("errAccessKeyInvalid");
+      },
+    );
+
+    it("should reject secretAccessKey with control characters", () => {
+      const result = validateR2Config({
+        ...validConfig,
+        secretAccessKey: "line1\nline2",
+      });
+      expect(result.valid).toBe(false);
+      expect(result.errorCodes.secretAccessKey).toBe("errSecretKeyInvalid");
+    });
+
+    it.each([
+      "cdn.example.com?",
+      "cdn.example.com#",
+      "https://@evil.com",
+      "//evil.com",
+      "cdn.example.com\\path",
+      "cdn.example.com/..",
+      "cdn.example.com/.",
+      "cdn.example.com//double",
+      "localhost",
+      "http://cdn.example.com",
+    ])("should reject unsafe customDomain %s", (customDomain) => {
+      const result = validateR2Config({ ...validConfig, customDomain });
+      expect(result.valid).toBe(false);
+      expect(result.errorCodes.customDomain).toBe("errCustomDomainInvalid");
     });
 
     it("should reject invalid endpoint format", () => {
@@ -172,7 +242,11 @@ describe("R2Config validation", () => {
 
   describe("R2ConfigValidationResult type", () => {
     it("should have correct shape when valid", () => {
-      const result: R2ConfigValidationResult = { valid: true, errors: {} };
+      const result: R2ConfigValidationResult = {
+        valid: true,
+        errors: {},
+        errorCodes: {},
+      };
       expect(result.valid).toBe(true);
     });
 
@@ -180,6 +254,7 @@ describe("R2Config validation", () => {
       const result: R2ConfigValidationResult = {
         valid: false,
         errors: { endpoint: "required" },
+        errorCodes: { endpoint: "errEndpointRequired" },
       };
       expect(result.valid).toBe(false);
     });

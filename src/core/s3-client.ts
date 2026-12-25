@@ -1,4 +1,10 @@
-import type { R2Config } from "./r2-config";
+import {
+  isValidAccessKeyId,
+  isValidBucketName,
+  isValidSecretAccessKey,
+  parseValidatedR2Endpoint,
+  type R2Config,
+} from "./r2-config";
 
 const encoder = new TextEncoder();
 const hex = (buffer: ArrayBuffer) =>
@@ -42,18 +48,24 @@ export async function signR2Request(
   body = new Uint8Array(0),
   date = new Date(),
 ) {
-  const endpoint = new URL(config.endpoint);
-  if (
-    endpoint.protocol !== "https:" ||
-    endpoint.username ||
-    endpoint.password ||
-    endpoint.search ||
-    endpoint.hash
-  )
-    throw new Error("Invalid R2 endpoint");
-  const path = [config.bucketName, ...objectKey.split("/").filter(Boolean)]
-    .map(encodeSegment)
-    .join("/");
+  const endpoint = parseValidatedR2Endpoint(config.endpoint);
+  const bucketName = config.bucketName.trim();
+  if (!isValidBucketName(bucketName)) {
+    throw new Error("Invalid bucket name");
+  }
+  const accessKeyId = config.accessKeyId.trim();
+  if (!isValidAccessKeyId(accessKeyId)) {
+    throw new Error("Invalid access key ID");
+  }
+  if (!isValidSecretAccessKey(config.secretAccessKey)) {
+    throw new Error("Invalid secret access key");
+  }
+
+  const keySegments = objectKey.split("/").filter(Boolean);
+  if (keySegments.some((segment) => segment === "." || segment === "..")) {
+    throw new Error("Invalid object key");
+  }
+  const path = [bucketName, ...keySegments].map(encodeSegment).join("/");
   const url = new URL(`/${path}`, endpoint);
   const timestamp = date.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const day = timestamp.slice(0, 8);
@@ -89,8 +101,15 @@ export async function signR2Request(
     key = await hmac(key, part);
   const signature = hex((await hmac(key, stringToSign)).buffer);
   delete headers.host;
-  headers.authorization = `AWS4-HMAC-SHA256 Credential=${config.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+  headers.authorization = `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
   return { url: url.href, headers };
+}
+
+export class R2RequestTimeoutError extends Error {
+  constructor(cause: unknown) {
+    super("R2 request timed out.", { cause });
+    this.name = "R2RequestTimeoutError";
+  }
 }
 
 export async function requestR2(
@@ -98,16 +117,35 @@ export async function requestR2(
   method: "HEAD" | "PUT",
   objectKey = "",
   body = new Uint8Array(0),
+  signal?: AbortSignal,
 ): Promise<void> {
   const { url, headers } = await signR2Request(config, method, objectKey, body);
-  const response = await fetch(url, {
-    method,
-    headers,
-    ...(method === "PUT" ? { body } : {}),
-    credentials: "omit",
-    redirect: "error",
-    signal: AbortSignal.timeout(30000),
-  });
+  const timeoutSignal = AbortSignal.timeout(30000);
+  const combinedSignal = signal
+    ? AbortSignal.any([signal, timeoutSignal])
+    : timeoutSignal;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers,
+      ...(method === "PUT" ? { body } : {}),
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+      signal: combinedSignal,
+    });
+  } catch (err) {
+    if (
+      (err instanceof DOMException && err.name === "TimeoutError") ||
+      (timeoutSignal.aborted && !signal?.aborted)
+    ) {
+      throw new R2RequestTimeoutError(err);
+    }
+    throw err;
+  }
+
   if (!response.ok)
     throw new Error(
       `R2 request failed (${response.status}${response.statusText ? ` ${response.statusText}` : ""})`,

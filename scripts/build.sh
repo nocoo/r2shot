@@ -5,7 +5,7 @@
 # Output: dist/r2shot-<version>.zip
 #
 # Steps:
-#   1. Run Vite production build (type-check + bundle into dist/)
+#   1. Run type-check and Vite production build into dist/
 #   2. ZIP the dist/ contents (manifest.json, _locales/, icons/, JS/CSS/HTML)
 #
 
@@ -15,9 +15,10 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
 
-# Build first
+# Type-check and build first
 echo "Building extension..."
 cd "$ROOT_DIR"
+bun run typecheck
 bun run build
 
 # Read version from the built manifest.json
@@ -38,11 +39,14 @@ echo ""
 # Remove any previous ZIP
 rm -f "$DIST_DIR"/r2shot-*.zip
 
-# Create ZIP from dist/ contents (exclude dev icons and ZIP files)
+# Create ZIP from dist/ contents (exclude dev icons, maps, OS files, and ZIPs)
 cd "$DIST_DIR"
 zip -r "$OUTFILE" . \
   -x "r2shot-*.zip" \
   -x "icons/dev/*" \
+  -x "*.DS_Store" \
+  -x "Thumbs.db" \
+  -x "*.map" \
   > /dev/null
 
 # Report

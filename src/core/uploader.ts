@@ -1,5 +1,4 @@
-import type { R2Config } from "./r2-config";
-import { normalizePublicDomain } from "./r2-config";
+import { parseValidatedPublicDomain, type R2Config } from "./r2-config";
 import { requestR2 } from "./s3-client";
 
 export function generateObjectKey(date: Date = new Date()): string {
@@ -12,17 +11,28 @@ export function generateObjectKey(date: Date = new Date()): string {
 }
 
 export function buildPublicUrl(domain: string, objectKey: string): string {
-  const cleaned = normalizePublicDomain(domain);
-  return `https://${cleaned}/${objectKey}`;
+  const baseUrl = parseValidatedPublicDomain(domain);
+  const baseSegments = baseUrl.pathname.split("/").filter(Boolean);
+  const keySegments = objectKey.split("/").filter(Boolean);
+  if (keySegments.some((segment) => segment === "." || segment === "..")) {
+    throw new Error("Invalid object key");
+  }
+  const url = new URL(baseUrl.origin);
+  url.pathname = `/${[...baseSegments, ...keySegments].map(encodeURIComponent).join("/")}`;
+  if (url.protocol !== "https:") {
+    throw new Error("Public URL must use HTTPS");
+  }
+  return url.href;
 }
 
 export async function uploadToR2(
   config: R2Config,
   blob: Blob,
+  signal?: AbortSignal,
 ): Promise<string> {
   const objectKey = generateObjectKey();
   const body = new Uint8Array(await blob.arrayBuffer());
-  await requestR2(config, "PUT", objectKey, body);
+  await requestR2(config, "PUT", objectKey, body, signal);
 
   return buildPublicUrl(config.customDomain, objectKey);
 }

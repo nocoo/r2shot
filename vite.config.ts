@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
@@ -13,7 +13,10 @@ function devManifestIcons(): Plugin {
       outDir = config.build.outDir;
     },
     closeBundle() {
-      if (!isDev) return;
+      if (!isDev) {
+        rmSync(resolve(outDir, "icons/dev"), { recursive: true, force: true });
+        return;
+      }
 
       const manifestPath = resolve(outDir, "manifest.json");
       try {

@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import { DEFAULT_R2_CONFIG, type R2Config } from "./r2-config";
-import { loadConfig, saveConfig } from "./storage";
+import { clearConfig, loadConfig, saveConfig } from "./storage";
 
 // Mock chrome.storage.local
 const mockStorage: Record<string, unknown> = {};
@@ -18,6 +18,10 @@ const chromeStorageMock = {
     }),
     set: vi.fn((items: Record<string, unknown>) => {
       Object.assign(mockStorage, items);
+      return Promise.resolve();
+    }),
+    remove: vi.fn((keys: string[]) => {
+      for (const key of keys) delete mockStorage[key];
       return Promise.resolve();
     }),
   },
@@ -105,6 +109,15 @@ describe("storage", () => {
       expect(chromeStorageMock.local.set).toHaveBeenCalledWith({
         r2config: { ...config, customDomain: "cdn.test.com" },
       });
+    });
+  });
+
+  describe("clearConfig", () => {
+    it("should remove saved r2config from chrome.storage.local", async () => {
+      mockStorage.r2config = { endpoint: "https://a.r2.cloudflarestorage.com" };
+      await clearConfig();
+      expect(chromeStorageMock.local.remove).toHaveBeenCalledWith(["r2config"]);
+      expect(await loadConfig()).toEqual(DEFAULT_R2_CONFIG);
     });
   });
 });

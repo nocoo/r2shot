@@ -100,6 +100,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       captureVisibleTab.mockResolvedValue(fakeDataUrl);
       dataUrlToBlob.mockReturnValue(fakeBlob);
@@ -127,6 +128,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       captureFullPage.mockResolvedValue(fakeBlob);
       uploadToR2.mockResolvedValue(fakeCdnUrl);
@@ -147,6 +149,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: false,
         errors: { endpoint: "required" },
+        errorCodes: { endpoint: "errEndpointRequired" },
       });
 
       const result = await handleMessage(request);
@@ -162,6 +165,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       captureVisibleTab.mockRejectedValue(new Error("Tab not found"));
 
@@ -175,6 +179,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       captureVisibleTab.mockResolvedValue("data:image/jpeg;base64,x");
       dataUrlToBlob.mockReturnValue(new Blob(["x"], { type: "image/jpeg" }));
@@ -195,6 +200,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       mockTabsQuery.mockResolvedValue([]);
 
@@ -216,6 +222,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       mockTabsQuery.mockResolvedValue([
         { id: 42, url: "chrome://extensions/" } as chrome.tabs.Tab,
@@ -241,6 +248,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       mockTabsQuery.mockResolvedValue([
         {
@@ -265,6 +273,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       verifyR2Connection.mockResolvedValue({ ok: true });
 
@@ -278,6 +287,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       verifyR2Connection.mockResolvedValue({
         ok: false,
@@ -303,6 +313,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       verifyR2Connection.mockResolvedValue({ ok: true });
 
@@ -321,6 +332,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       verifyR2Connection.mockRejectedValue(new Error("Network timeout"));
 
@@ -334,6 +346,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       verifyR2Connection.mockRejectedValue("string error");
 
@@ -356,6 +369,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: false,
         errors: { endpoint: "required" },
+        errorCodes: { endpoint: "errEndpointRequired" },
       });
 
       const result = await handleMessage({
@@ -375,6 +389,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       verifyR2Connection.mockResolvedValue({ ok: false });
 
@@ -393,6 +408,7 @@ describe("handleMessage", () => {
       validateR2Config.mockReturnValue({
         valid: true,
         errors: {},
+        errorCodes: {},
       });
       captureVisibleTab.mockRejectedValue("string failure");
 
@@ -424,7 +440,11 @@ it("rejects concurrent captures and releases the lock when the upload finishes",
   setupSpies();
   try {
     loadConfig.mockResolvedValue(baseConfig);
-    validateR2Config.mockReturnValue({ valid: true, errors: {} });
+    validateR2Config.mockReturnValue({
+      valid: true,
+      errors: {},
+      errorCodes: {},
+    });
     captureVisibleTab.mockResolvedValue("data:image/jpeg;base64,/9j/2Q==");
     dataUrlToBlob.mockReturnValue(new Blob(["jpeg"]));
     let finish: (value: string) => void = () => {};

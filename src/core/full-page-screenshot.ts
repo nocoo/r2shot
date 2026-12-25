@@ -175,16 +175,20 @@ export async function restoreScroll(
   x: number,
   y: number,
 ): Promise<void> {
-  await chrome.scripting.executeScript({
-    target: { tabId },
-    // v8 ignore next: content script runs in page context, not testable in Node
-    func: /* v8 ignore start */ (sx: number, sy: number) => {
-      const target = window.__r2shotScrollTarget ?? window;
-      delete window.__r2shotScrollTarget;
-      target.scrollTo({ left: sx, top: sy, behavior: "instant" });
-    } /* v8 ignore stop */,
-    args: [x, y],
-  });
+  await withTimeout(
+    chrome.scripting.executeScript({
+      target: { tabId },
+      // v8 ignore next: content script runs in page context, not testable in Node
+      func: /* v8 ignore start */ (sx: number, sy: number) => {
+        const target = window.__r2shotScrollTarget ?? window;
+        delete window.__r2shotScrollTarget;
+        target.scrollTo({ left: sx, top: sy, behavior: "instant" });
+      } /* v8 ignore stop */,
+      args: [x, y],
+    }),
+    SCRIPT_TIMEOUT_MS,
+    "Failed to restore scroll position.",
+  );
 }
 
 /** Settle time after each scroll (ms). */
@@ -285,6 +289,7 @@ export async function captureFullPage(
       signal?.throwIfAborted();
       const y = i * step;
       if (i > 0) {
+        await verifyActiveTabUnchanged(tabId, initialUrl);
         await scrollTo(tabId, y, signal);
         await abortableDelay(SCROLL_SETTLE_MS, signal);
       }

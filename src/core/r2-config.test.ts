@@ -82,14 +82,19 @@ describe("R2Config validation", () => {
       },
     );
 
-    it.each(["bad key", "bad,key", "bad/key", "bad\nkey"])(
-      "should reject invalid accessKeyId %j",
-      (accessKeyId) => {
-        const result = validateR2Config({ ...validConfig, accessKeyId });
-        expect(result.valid).toBe(false);
-        expect(result.errorCodes.accessKeyId).toBe("errAccessKeyInvalid");
-      },
-    );
+    it.each([
+      "bad key",
+      "bad,key",
+      "bad/key",
+      "bad\nkey",
+      "bad=key",
+      "bad;key",
+      "密钥123",
+    ])("should reject invalid accessKeyId %j", (accessKeyId) => {
+      const result = validateR2Config({ ...validConfig, accessKeyId });
+      expect(result.valid).toBe(false);
+      expect(result.errorCodes.accessKeyId).toBe("errAccessKeyInvalid");
+    });
 
     it("should reject secretAccessKey with control characters", () => {
       const result = validateR2Config({
@@ -108,6 +113,11 @@ describe("R2Config validation", () => {
       "cdn.example.com\\path",
       "cdn.example.com/..",
       "cdn.example.com/.",
+      "cdn.example.com/%2e%2e/foo",
+      "cdn.example.com/%2E%2E",
+      "cdn.example.com/%2e/foo",
+      "cdn.example.com/a%2fb",
+      "cdn.example.com/%ZZ",
       "cdn.example.com//double",
       "localhost",
       "http://cdn.example.com",

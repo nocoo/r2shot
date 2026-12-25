@@ -58,6 +58,14 @@ describe("uploader", () => {
       );
     });
 
+    it("should not double-encode pre-encoded customDomain path segments", () => {
+      const url = buildPublicUrl(
+        "cdn.example.com/my%20path",
+        "2026-12-25/abc.jpg",
+      );
+      expect(url).toBe("https://cdn.example.com/my%20path/2026-12-25/abc.jpg");
+    });
+
     it("should reject unsafe domains or traversal object keys", () => {
       expect(() =>
         buildPublicUrl("cdn.example.com?", "2026-02-19/abc.jpg"),

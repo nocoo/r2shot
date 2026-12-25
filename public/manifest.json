@@ -26,7 +26,7 @@
     "open_in_tab": true
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data:; style-src 'self'; connect-src https://*.r2.cloudflarestorage.com; require-trusted-types-for 'script'"
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self'; style-src 'self'; connect-src https://*.r2.cloudflarestorage.com; require-trusted-types-for 'script'; trusted-types 'none'"
   },
   "icons": {
     "16": "icons/icon16.png",

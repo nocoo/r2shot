@@ -90,14 +90,20 @@ export function isAuthorizedSender(
     return false;
   }
   let senderUrl: URL;
-  let extOrigin: string;
+  let extUrl: URL;
   try {
     senderUrl = new URL(sender.url);
-    extOrigin = new URL(chrome.runtime.getURL("")).origin;
+    extUrl = new URL(chrome.runtime.getURL(""));
   } catch {
     return false;
   }
-  if (senderUrl.origin !== extOrigin) {
+  if (
+    senderUrl.protocol !== "chrome-extension:" ||
+    extUrl.protocol !== "chrome-extension:" ||
+    !senderUrl.host ||
+    senderUrl.host !== extUrl.host ||
+    (senderUrl.origin !== "null" && senderUrl.origin !== extUrl.origin)
+  ) {
     return false;
   }
   if (type === "VERIFY_CONNECTION") {
@@ -164,8 +170,17 @@ function classifyCaptureError(err: unknown): {
   if (err instanceof CapturePageNavigatedError) {
     return { error: err.message, errorCode: "errPageNavigated" };
   }
-  if (err instanceof R2RequestTimeoutError) {
-    return { error: err.message, errorCode: "errRequestTimeout" };
+  if (
+    err instanceof R2RequestTimeoutError ||
+    (err instanceof DOMException && err.name === "TimeoutError")
+  ) {
+    return {
+      error:
+        err instanceof R2RequestTimeoutError
+          ? err.message
+          : "Capture timed out.",
+      errorCode: "errRequestTimeout",
+    };
   }
   if (isPermissionError(err)) {
     return { error: RESTRICTED_PAGE_ERROR, errorCode: "errRestrictedPage" };
@@ -375,10 +390,12 @@ async function handleVerifyConnection(
     if (result.ok) {
       return { success: true };
     }
+    const errorCode =
+      result.errorCode ?? (result.error ? undefined : "errConnectionFailed");
     return {
       success: false,
       error: result.error ?? "Connection failed",
-      ...(result.error ? {} : { errorCode: "errConnectionFailed" as const }),
+      ...(errorCode ? { errorCode } : {}),
     };
   } catch (err) {
     if (err instanceof R2RequestTimeoutError) {

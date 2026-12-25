@@ -12,13 +12,16 @@ export function generateObjectKey(date: Date = new Date()): string {
 
 export function buildPublicUrl(domain: string, objectKey: string): string {
   const baseUrl = parseValidatedPublicDomain(domain);
-  const baseSegments = baseUrl.pathname.split("/").filter(Boolean);
+  const baseSegments = baseUrl.pathname
+    .split("/")
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(decodeURIComponent(segment)));
   const keySegments = objectKey.split("/").filter(Boolean);
   if (keySegments.some((segment) => segment === "." || segment === "..")) {
     throw new Error("Invalid object key");
   }
   const url = new URL(baseUrl.origin);
-  url.pathname = `/${[...baseSegments, ...keySegments].map(encodeURIComponent).join("/")}`;
+  url.pathname = `/${[...baseSegments, ...keySegments.map(encodeURIComponent)].join("/")}`;
   if (url.protocol !== "https:") {
     throw new Error("Public URL must use HTTPS");
   }

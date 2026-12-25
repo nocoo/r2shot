@@ -168,6 +168,39 @@ describe("sender & restricted URL guards", () => {
         { type: "CANCEL_CAPTURE" },
       ),
     ).toBe(false);
+    expect(
+      isAuthorizedSender(
+        {
+          id: "ext-test-id",
+          url: "chrome-extension://other-ext/popup.html",
+        } as chrome.runtime.MessageSender,
+        { type: "CANCEL_CAPTURE" },
+      ),
+    ).toBe(false);
+    expect(
+      isAuthorizedSender(
+        {
+          id: "ext-test-id",
+          url: "about:blank",
+        } as chrome.runtime.MessageSender,
+        { type: "CANCEL_CAPTURE" },
+      ),
+    ).toBe(false);
+    const origGetURL = chrome.runtime.getURL;
+    chrome.runtime.getURL = () => "file:///";
+    try {
+      expect(
+        isAuthorizedSender(
+          {
+            id: "ext-test-id",
+            url: "file:///popup.html",
+          } as chrome.runtime.MessageSender,
+          { type: "CANCEL_CAPTURE" },
+        ),
+      ).toBe(false);
+    } finally {
+      chrome.runtime.getURL = origGetURL;
+    }
   });
 
   it.each([
@@ -373,6 +406,13 @@ describe("handleMessage", () => {
       expect(
         await handleMessage({ type: "CAPTURE_AND_UPLOAD", fullPage: false }),
       ).toMatchObject({ success: false, errorCode: "errRequestTimeout" });
+
+      captureFullPage.mockRejectedValueOnce(
+        new DOMException("signal timed out", "TimeoutError"),
+      );
+      expect(
+        await handleMessage({ type: "CAPTURE_AND_UPLOAD", fullPage: true }),
+      ).toMatchObject({ success: false, errorCode: "errRequestTimeout" });
     });
 
     it("should return error when no active tab found for full-page capture", async () => {
@@ -576,6 +616,25 @@ describe("handleMessage", () => {
         errorCode: "errInvalidConfig",
       });
       expect(loadConfig).not.toHaveBeenCalled();
+    });
+
+    it("should forward errorCode returned by verifyR2Connection", async () => {
+      loadConfig.mockResolvedValue(baseConfig);
+      validateR2Config.mockReturnValue({
+        valid: true,
+        errors: {},
+        errorCodes: {},
+      });
+      verifyR2Connection.mockResolvedValueOnce({
+        ok: false,
+        error: "R2 request timed out.",
+        errorCode: "errRequestTimeout",
+      });
+      expect(await handleMessage({ type: "VERIFY_CONNECTION" })).toEqual({
+        success: false,
+        error: "R2 request timed out.",
+        errorCode: "errRequestTimeout",
+      });
     });
 
     it("should fall back to errConnectionFailed when verifyR2Connection omits error message", async () => {

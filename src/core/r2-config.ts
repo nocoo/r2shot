@@ -54,7 +54,7 @@ const R2_BUCKET_RE = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 const PUBLIC_HOST_RE =
   /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)$/i;
 const UNSAFE_URL_CHARS_RE = /[?#\\@\s]/;
-const UNSAFE_ACCESS_KEY_RE = /[\s,/]/;
+const UNSAFE_ACCESS_KEY_RE = /[\s,/=;]/;
 
 function hasControlChar(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
@@ -62,6 +62,14 @@ function hasControlChar(value: string): boolean {
     if (code < 0x20 || code === 0x7f) return true;
   }
   return false;
+}
+
+function isPrintableAscii(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 0x21 || code > 0x7e) return false;
+  }
+  return true;
 }
 
 /**
@@ -135,8 +143,8 @@ export function isValidAccessKeyId(value: string): boolean {
   const trimmed = value.trim();
   return (
     Boolean(trimmed) &&
-    !UNSAFE_ACCESS_KEY_RE.test(trimmed) &&
-    !hasControlChar(trimmed)
+    isPrintableAscii(trimmed) &&
+    !UNSAFE_ACCESS_KEY_RE.test(trimmed)
   );
 }
 
@@ -170,8 +178,26 @@ export function parseValidatedPublicDomain(raw: string): URL {
   if (slashIndex !== -1) {
     const pathPart = cleaned.slice(slashIndex + 1);
     const segments = pathPart.split("/");
-    if (segments.some((seg) => !seg || seg === "." || seg === "..")) {
-      throw new Error("Invalid public domain");
+    for (const seg of segments) {
+      if (!seg || seg === "." || seg === "..") {
+        throw new Error("Invalid public domain");
+      }
+      let decoded: string;
+      try {
+        decoded = decodeURIComponent(seg);
+      } catch {
+        throw new Error("Invalid public domain");
+      }
+      if (
+        !decoded ||
+        decoded === "." ||
+        decoded === ".." ||
+        decoded.includes("/") ||
+        decoded.includes("\\") ||
+        hasControlChar(decoded)
+      ) {
+        throw new Error("Invalid public domain");
+      }
     }
   }
   const url = new URL(`https://${cleaned}`);

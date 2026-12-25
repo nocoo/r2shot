@@ -145,6 +145,14 @@ describe("full-page-screenshot", () => {
         }),
       );
     });
+
+    it("should time out restoreScroll if the tab is frozen", async () => {
+      mockExecuteScript.mockImplementation(() => new Promise(() => {}));
+      const pending = restoreScroll(42, 10, 200);
+      pending.catch(() => {});
+      await vi.advanceTimersByTimeAsync(16000);
+      await expect(pending).rejects.toThrow("Failed to restore scroll");
+    });
   });
 
   // ── captureFullPage ─────────────────────────────────────────────────
@@ -542,6 +550,42 @@ describe("full-page memory and page safety", () => {
       },
     );
     expect(restoreCalls).toHaveLength(0);
+  });
+
+  it("stops before scrolling the next frame if the tab navigated between frames", async () => {
+    mockTabsGet
+      .mockResolvedValueOnce({
+        active: true,
+        windowId: 1,
+        url: "https://example.com/start",
+      })
+      .mockResolvedValueOnce({
+        active: true,
+        windowId: 1,
+        url: "https://example.com/start",
+      })
+      .mockResolvedValueOnce({
+        active: true,
+        windowId: 1,
+        url: "https://example.com/start",
+      })
+      .mockResolvedValueOnce({
+        active: true,
+        windowId: 1,
+        url: "https://example.com/navigated",
+      });
+    const result = captureFullPage(42, 90, 5);
+    result.catch(() => {});
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect(result).rejects.toBeInstanceOf(CapturePageNavigatedError);
+    // Only getPageMetrics (no args) should have run — frame 2 scrollTo must not run on the new page
+    const scrollCalls = mockExecuteScript.mock.calls.filter(
+      (call: unknown[]) => {
+        const arg = call[0] as { args?: number[] };
+        return arg.args && arg.args.length === 1;
+      },
+    );
+    expect(scrollCalls).toHaveLength(0);
   });
 
   it("aborts cleanly when signal is triggered mid-capture", async () => {

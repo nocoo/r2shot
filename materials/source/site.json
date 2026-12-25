@@ -60,7 +60,7 @@
     ],
     [
       "What does Test Connection check?",
-      "It sends a signed HEAD request to the bucket using the values currently in the form. It does not upload an image, configure public access, or prove the public domain works. Open a link after your first successful upload to verify the complete setup."
+      "It runs a lightweight bucket reachability check using the values currently in the form. It does not upload an image, configure public access, or prove the public domain works. Open a link after your first successful upload to verify the complete setup."
     ]
   ]
 }

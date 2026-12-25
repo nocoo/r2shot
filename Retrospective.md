@@ -24,3 +24,36 @@ Fixed-viewport Chrome screenshots passed, but the real toolbar popup kept a
 scope/destination controls with the completed result until New restores the
 capture flow. Check native action geometry without Puppeteer viewport emulation;
 a screenshot of an extension tab does not prove toolbar sizing.
+
+## 2026-12-25 — Audit v2.1.0 regressions: session removal, CSS specificity, contrast, and swallowed errors
+
+Several regressions shipped in v2.1.0 despite green unit/E2E suites because
+their failure paths were untested:
+
+1. **Reopened-popup cancel deadlock**: `CANCEL_CAPTURE` removed the session
+   key (`newValue: undefined`), which `popup/main.js` ignored while
+   `applySessionState` also returned early on `idle`, leaving a reopened popup
+   locked in `busy = true`. Meanwhile, open popups double-handled both
+   `storage.onChanged` and `sendMessage`, and `announce()` flipped a parity flag
+   on every call so `A -> B -> B` failed to alternate. Always handle key
+   deletion (`"key" in changes`), guard popup ownership, and track the last
+   emitted text directly.
+2. **`:not(...)` specificity killed `:focus-visible`**: Narrowing bare `input`
+   to `input:not([type="range"], [type="radio"], [type="checkbox"])` raised
+   specificity from `(0,0,1)` to `(0,1,1)`, causing its `outline: none` to
+   override `:focus-visible` `(0,1,0)` in the same `@layer base`. Wrap base
+   control rules in `:where(...)`, remove unconditional `outline: none`, and
+   assert keyboard Tab `:focus-visible` outline width/style in real Chrome E2E.
+3. **Dark non-text contrast & Forced Colors inheritance**: `--danger-solid`
+   (2.55:1/2.81:1), dark `accent-color: var(--primary)` (2.99:1), and selected
+   `.scope-option` against `.scope-track` (2.47:1) fell under WCAG 1.4.11 3:1,
+   while `forced-color-adjust: none` on the active sidebar link inherited to its
+   `svg.icon` (`color: var(--link)`). Check dark-theme non-text pairs in
+   `ui-contract.cjs` and explicitly set child icon colors inside
+   `@media (forced-colors: active)`.
+4. **Swallowed timeout errors**: `verifyR2Connection()` caught all errors into
+   `{ ok: false, error }`, making `handleVerifyConnection`'s timeout error-code
+   branch dead code; and `classifyCaptureError()` missed native
+   `DOMException("TimeoutError")` from the overall capture timeout. Propagate
+   structured `errorCode` from core helpers and cover both timeout paths with
+   unit tests.

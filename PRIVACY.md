@@ -1,6 +1,6 @@
 # Privacy Policy — R2Shot
 
-Last updated: December 25, 2026 · Version 2.1.0
+Last updated: December 25, 2026 · Version 2.1.1
 
 ## Purpose
 
@@ -10,7 +10,7 @@ R2Shot captures browser pages and uploads the resulting JPEG images directly to 
 
 The endpoint (`*.r2.cloudflarestorage.com`), bucket name, access key ID, secret access key, public domain, JPEG quality, full-page limit, and theme are stored in `chrome.storage.local`. R2Shot does not sync them across devices. A theme preference copy is also cached in extension-local `localStorage` so pages open without a theme flash.
 
-You can remove all saved R2 configuration and credentials at any time using **Clear** in Settings, or by uninstalling the extension. Temporary in-progress capture status or an unviewed capture result URL is kept in `chrome.storage.session` so closing the popup during a long capture does not lose your link; it is cleared once displayed, on starting a new capture, or when the browser restarts.
+You can remove all saved R2 configuration and credentials at any time using **Clear credentials** in Settings, or by uninstalling the extension. Temporary in-progress capture status or an unviewed capture result URL is kept in `chrome.storage.session` so closing the popup during a long capture does not lose your link; it is cleared once displayed, on starting a new capture, or when the browser restarts.
 
 Credentials are stored in plain text within extension-local storage, not an encrypted credential vault. Use R2 credentials scoped to the intended bucket with only the permissions your upload and connection test need.
 

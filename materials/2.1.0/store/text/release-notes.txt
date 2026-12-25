@@ -1,0 +1,10 @@
+R2Shot 2.1.0
+
+• Refreshed matte interface with high-contrast controls, keyboard focus preservation, screen-reader live announcements, and Forced Colors support.
+• Cancel in-progress captures anytime and recover completed links if the popup closes before upload finishes.
+• Clear saved credentials directly in Settings with a confirmation prompt, plus automatic masking on tab switch.
+• Sharper full-page captures, mid-capture navigation protection, and stricter Cloudflare R2 endpoint and bucket validation.
+• Localized validation and capture error messages across all 10 languages, plus synced store descriptions.
+• Existing local R2 configuration and theme are retained. Requires Chrome 123 or later.
+
+A product of hexly.ai.

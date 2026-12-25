@@ -1,0 +1,26 @@
+$ bash scripts/build.sh
+Building extension...
+$ bun check --no-script
+✓ No type errors in 31 files [57.93ms]
+$ vite build
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 17 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/popup.html                   9.10 kB │ gzip: 2.11 kB
+dist/settings.html               20.33 kB │ gzip: 3.78 kB
+dist/assets/ui.css               23.11 kB │ gzip: 4.98 kB
+dist/chunks/ui.BtHy6ICw.js        1.80 kB │ gzip: 0.78 kB
+dist/popup.js                     3.76 kB │ gzip: 1.51 kB
+dist/chunks/storage.D_ANgKIw.js   4.12 kB │ gzip: 1.54 kB
+dist/settings.js                  5.65 kB │ gzip: 2.03 kB
+dist/background.js               13.73 kB │ gzip: 5.28 kB
+
+✓ built in 60ms
+
+Packaging R2Shot v2.1.0
+
+  Done: ./dist/r2shot-2.1.0.zip (92K)
+
+Upload this file to the Chrome Web Store Developer Dashboard.

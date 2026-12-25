@@ -1,12 +1,12 @@
 {
-  "version": "2.0.0",
-  "package_sha256": "8a5b3c8b62f68d0b31cb03058994624e7fe5af7e10b05a7f44088ff82226bd2e",
+  "version": "2.1.0",
+  "package_sha256": "91cbeac228644717a6b5a3e4b92a215bc900497dced4fbf0323840c486b6eea6",
   "source": "Actual installed ZIP in Chrome; synthetic R2 responses. See verification/chrome-extension.json.",
   "files": {
-    "r2shot-settings-light.png": "69321f3e759fa7beddceb2231bd8c218fbd5f8b29a703e21ea0c363609dd1c75",
-    "r2shot-popup-light.png": "c1c64d4d0706d3f738f222232f8efc018e545735158ed7be0c9e2715ef9753a9",
-    "r2shot-result-dark.png": "9bbf0bf8f29ebcf79cc16475322c8db6acdf5093c77fa4d5eb8539804a85e51a",
-    "captured-visible.jpg": "1480fe0dedee792c89c6bb2a7303146834aad03de0fdcf99e1fbf7cf25cddc6e",
-    "captured-full-page.jpg": "7c42aff5d56fa002b97e7d02a8db12a8b7d8040dd88ba28fb309ec915da6edac"
+    "r2shot-settings-light.png": "6ee45e7b13be6c58c8cfa4a67a7cac39f5709f3c1e9eff9237be11ed97ae3d93",
+    "r2shot-popup-light.png": "03b846c35de7c52df8119f0c50b4314c60703f397c5ef6450de7d73dbad829bd",
+    "r2shot-result-dark.png": "95a2c4ca15b4d095cdaf6c3007af6fe3f9b74f4c107c002004a8fcf4008e04ed",
+    "captured-visible.jpg": "91097a77f62d0cf725bfddf43c6b43d7e23aa30e77122e8c39b184230fc952e6",
+    "captured-full-page.jpg": "c4bd5c10b5bdc26b5006a80f419c1bff0b3702966531bfc5b96f20a7e880cd94"
   }
 }

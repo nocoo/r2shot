@@ -5,6 +5,31 @@ All notable changes to R2Shot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-25
+
+### Added
+
+- Native minimal CSS/JS replica of Basalt v3.8.0 matte surface hierarchy (L0/L1/L2, Bondi Teal contrast-derived accent, superellipse continuous corners PE, 7-tier `rem` typography, `@layer` cascade with zero `!important` and zero UI dependencies).
+- Capture cancellation (`Cancel` button + `AbortController` / `CANCEL_CAPTURE`) and `chrome.storage.session` recovery so closing the popup mid-capture preserves the uploaded URL.
+- Confirmed **Clear** credentials action in Settings (`clearConfig()` + native `<dialog>`), plus automatic secret masking on tab `visibilitychange`.
+- Persistent `.visually-hidden` ARIA live region with duplicate announcement replay, complete `@media (forced-colors: active)` support, `>= 3:1` control borders (WCAG 1.4.11), and FOUC-free `/theme-init.js` bootstrap.
+- Root [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) listing/disclosure reference and localized validation/background error messages across all 10 locales.
+
+### Changed
+
+- Upgrade `vite` to `8.4.6` (#437) and remove obsolete `overrides` that downgraded `nanoid` and `source-map-js`.
+- Upgrade `puppeteer` to `26.3.0` (#423) and adapt E2E tests for Puppeteer 26 (`installExtension` object, `tab` target filtering, exact Service Worker URL match, and Chrome 160 `> 16,384 px` JPEG pixel verification).
+- Modernize `public/manifest.json` to `options_ui` (`open_in_tab: true`), tighten `extension_pages` CSP (`connect-src https://*.r2.cloudflarestorage.com`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `require-trusted-types-for 'script'`).
+- Improve full-page capture performance and quality: chunked `scheduler.yield()` DOM scanning, lossless PNG intermediate frames, single-viewport zero-reencode fast path, `{ alpha: false }` canvas context, monotonic rate-limit window with backoff retry, and `Uint8Array.fromBase64` feature detection.
+- Sync all 9 non-English `extDescription` locale strings, `PRIVACY.md` (with Cloudflare privacy link and contact email), `TESTING.md`, `README.md`, `docs/README.en.md`, and `materials/2.1.0/`.
+
+### Fixed
+
+- Enforce `*.r2.cloudflarestorage.com` endpoint host/port/path validation, R2 bucket regex (`^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$`), credential character validation, and WHATWG URL bypass checks across `r2-config.ts`, `s3-client.ts`, and `uploader.ts`.
+- Validate MV3 `onMessage` senders (`sender.id` + page origin/pathname), wrap handler in async `try/catch`, guard restricted/Chrome Web Store/undefined-URL tabs in both visible and full-page modes, detect mid-capture URL navigation, and preserve `TimeoutError` `{ cause }`.
+- Fix keyboard focus preservation during async actions (`aria-disabled`), DOM-order error focusing, detached `<label>` / `aria-describedby` token syncing, `#toggle-secret` semantics, primary button hover flash, invalid-input focus ring, sticky bar mobile overlap, and `<= 420px` footer visibility.
+- Exclude `dist/icons/dev` during production Vite builds and add `typecheck` + map/OS exclusions in `scripts/build.sh`.
+
 ## [2.0.10] - 2026-12-19
 
 ### Changed
@@ -274,6 +299,12 @@ Initial public release.
 - 115 tests (108 unit + 7 E2E), 97%+ coverage
 - Git hooks — pre-commit (UT), pre-push (UT + lint)
 
+[2.1.0]: https://github.com/nocoo/r2shot/releases/tag/v2.1.0
+[2.0.10]: https://github.com/nocoo/r2shot/releases/tag/v2.0.10
+[2.0.9]: https://github.com/nocoo/r2shot/releases/tag/v2.0.9
+[2.0.8]: https://github.com/nocoo/r2shot/releases/tag/v2.0.8
+[2.0.7]: https://github.com/nocoo/r2shot/releases/tag/v2.0.7
+[2.0.6]: https://github.com/nocoo/r2shot/releases/tag/v2.0.6
 [2.0.5]: https://github.com/nocoo/r2shot/releases/tag/v2.0.5
 [2.0.4]: https://github.com/nocoo/r2shot/releases/tag/v2.0.4
 [2.0.3]: https://github.com/nocoo/r2shot/releases/tag/v2.0.3

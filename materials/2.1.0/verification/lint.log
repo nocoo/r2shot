@@ -1,0 +1,2 @@
+$ bun lint --no-script --max-warnings=0
+✓ No problems in 33 files [4.32ms]

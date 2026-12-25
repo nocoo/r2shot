@@ -1,0 +1,286 @@
+$ bun test src --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage
+bun test v1.5.0 (9749a871a)
+
+src/ui.test.js:
+(pass) native popup > loads existing configuration, sanitized page host, lang and theme [16.17ms]
+(pass) native popup > reports openOptionsPage failures without throwing [55.34ms]
+(pass) native popup > opens setup without capturing when there are no credentials [4.83ms]
+(pass) native popup > captures chosen area (fullPage=false), passes tabId/windowId, and manages focus [57.28ms]
+(pass) native popup > captures chosen area (fullPage=true), passes tabId/windowId, and manages focus [56.97ms]
+(pass) native popup > uses aria-disabled during capture, prevents duplicates, and supports cancel [59.30ms]
+(pass) native popup > recovers a completed capture from session state when reopened [4.85ms]
+(pass) native popup > shows failed responses without a success URL [57.65ms]
+(pass) native popup > shows failed responses without a success URL [55.59ms]
+(pass) native popup > surfaces a rejected message and allows retry [108.92ms]
+(pass) native popup > reports copied after clipboard success, re-announces duplicates, then clears feedback [166.27ms]
+(pass) native popup > clears copied feedback when starting over or a later copy fails [165.27ms]
+(pass) native popup > selects the URL for manual copying when clipboard access is denied [110.76ms]
+(pass) native popup > updates its destination and theme when settings change [56.89ms]
+(pass) native popup > reports configuration loading failures [5.56ms]
+(pass) native settings > loads the existing schema and shows the manifest version [14.12ms]
+(pass) native settings > announces unsaved changes only once per dirty transition [6.03ms]
+(pass) native settings > parses a pasted endpoint, clears bucket error, and saves normalized settings [57.53ms]
+(pass) native settings > focuses the first invalid field in DOM order and syncs aria-describedby tokens [6.96ms]
+(pass) native settings > rejects invalid jpgQuality=0 without overwriting saved settings [5.91ms]
+(pass) native settings > rejects invalid jpgQuality=101 without overwriting saved settings [5.46ms]
+(pass) native settings > rejects invalid jpgQuality=1.5 without overwriting saved settings [5.36ms]
+(pass) native settings > rejects invalid maxScreens= without overwriting saved settings [8.40ms]
+(pass) native settings > rejects invalid maxScreens=101 without overwriting saved settings [5.01ms]
+(pass) native settings > rejects invalid endpoint=not-a-url without overwriting saved settings [4.29ms]
+(pass) native settings > rejects invalid endpoint=https://localhost without overwriting saved settings [4.05ms]
+(pass) native settings > rejects invalid customDomain=http://insecure.example.com without overwriting saved settings [4.30ms]
+(pass) native settings > rejects invalid bucketName=.. without overwriting saved settings [3.91ms]
+(pass) native settings > validates a field on blur and clears jpgQuality error when range slider moves [4.04ms]
+(pass) native settings > reveals and hides the secret cleanly and auto-hides when tab becomes hidden [3.74ms]
+(pass) native settings > shows accessible saving state with aria-disabled and preserves action icons [56.30ms]
+(pass) native settings > clears saved credentials via clear-credentials button [56.58ms]
+(pass) native settings > tests unsaved connection fields without persisting them [58.21ms]
+(pass) native settings > invalidates a pending connection test when credentials are edited [58.46ms]
+(pass) native settings > shows failed connection results [58.99ms]
+(pass) native settings > does not test invalid configuration [7.64ms]
+(pass) native settings > surfaces failed storage writes without claiming settings were saved [56.09ms]
+(pass) native settings > saves the independent theme and syncs sidebar aria-current [8.54ms]
+(pass) native settings > keeps the form disabled after a storage load failure [5.51ms]
+(pass) browser and storage edge cases > handles unavailable or special page context (empty list) [2.66ms]
+(pass) browser and storage edge cases > handles unavailable or special page context (blank tab metadata) [2.35ms]
+(pass) browser and storage edge cases > handles unavailable or special page context (non-http URL) [2.14ms]
+(pass) browser and storage edge cases > uses the system theme and defaults for a fresh install [3.92ms]
+(pass) browser and storage edge cases > shows later storage failures when the popup refreshes configuration [57.24ms]
+(pass) browser and storage edge cases > handles a browser message failure with no error text [55.30ms]
+(pass) browser and storage edge cases > shows a useful default for an empty load error in popup [3.43ms]
+(pass) browser and storage edge cases > shows a useful default for an empty load error in settings [4.72ms]
+(pass) browser and storage edge cases > handles an empty save error and a failed theme update [165.04ms]
+(pass) browser and storage edge cases > handles a connection response without details [59.73ms]
+(pass) browser and storage edge cases > handles a connection response without details [59.51ms]
+(pass) browser and storage edge cases > ignores a failed stale connection test [59.88ms]
+(pass) browser and storage edge cases > clears a validation error when the field is edited [8.57ms]
+
+src/icons.test.js:
+(pass) official Lucide icons > preserves complete geometry and translated action icons in popup.html [15.13ms]
+(pass) official Lucide icons > preserves complete geometry and translated action icons in settings.html [10.64ms]
+
+src/background/message-handler.test.ts:
+(pass) sender & restricted URL guards > authorizes popup.html for capture commands and settings.html for VERIFY_CONNECTION [0.11ms]
+(pass) sender & restricted URL guards > flags restricted page URL undefined [0.02ms]
+(pass) sender & restricted URL guards > flags restricted page URL ""
+(pass) sender & restricted URL guards > flags restricted page URL "not-a-url"
+(pass) sender & restricted URL guards > flags restricted page URL "chrome://extensions/"
+(pass) sender & restricted URL guards > flags restricted page URL "chrome-extension://abc/settings.html"
+(pass) sender & restricted URL guards > flags restricted page URL "chrome-untrusted://media-app/"
+(pass) sender & restricted URL guards > flags restricted page URL "edge://settings/"
+(pass) sender & restricted URL guards > flags restricted page URL "devtools://devtools/bundled/inspector.html"
+(pass) sender & restricted URL guards > flags restricted page URL "about:blank"
+(pass) sender & restricted URL guards > flags restricted page URL "view-source:https://example.com/"
+(pass) sender & restricted URL guards > flags restricted page URL "https://chromewebstore.google.com/detail/r2shot/abc"
+(pass) sender & restricted URL guards > flags restricted page URL "https://chrome.google.com/webstore/category/extensions"
+(pass) sender & restricted URL guards > allows regular web page URL https://example.com/article
+(pass) sender & restricted URL guards > allows regular web page URL http://127.0.0.1:8080/test
+(pass) handleMessage > CAPTURE_AND_UPLOAD > should capture visible tab, upload, and return CDN URL on success [0.52ms]
+(pass) handleMessage > CAPTURE_AND_UPLOAD > should use explicit tabId and full-page capture when provided [0.08ms]
+(pass) handleMessage > CAPTURE_AND_UPLOAD > should return error if config is invalid [0.04ms]
+(pass) handleMessage > CAPTURE_AND_UPLOAD > should return restricted page error when tab.url is undefined or restricted in both modes [0.08ms]
+(pass) handleMessage > CAPTURE_AND_UPLOAD > should translate browser permission exceptions into errRestrictedPage [0.15ms]
+(pass) handleMessage > CAPTURE_AND_UPLOAD > should classify timeout, tab-change, and navigation errors with errorCode [0.14ms]
+(pass) handleMessage > CAPTURE_AND_UPLOAD > should return error when no active tab found for full-page capture [0.04ms]
+(pass) handleMessage > CAPTURE_AND_UPLOAD > should cancel an in-flight capture via CANCEL_CAPTURE [51.01ms]
+(pass) handleMessage > CAPTURE_AND_UPLOAD > tracks and clears capture session state and cleans up stale working state [0.31ms]
+(pass) handleMessage > VERIFY_CONNECTION > should return success when connection is valid [0.12ms]
+(pass) handleMessage > VERIFY_CONNECTION > should return error when connection fails [0.04ms]
+(pass) handleMessage > VERIFY_CONNECTION > should use config override instead of stored config when provided [0.05ms]
+(pass) handleMessage > VERIFY_CONNECTION > should classify R2RequestTimeoutError and non-Error rejections [0.06ms]
+(pass) handleMessage > VERIFY_CONNECTION > should return error when config override is invalid [0.06ms]
+(pass) handleMessage > VERIFY_CONNECTION > should fall back to errConnectionFailed when verifyR2Connection omits error message [0.04ms]
+(pass) handleMessage > unknown & malformed messages > should reject null or unknown message types safely [0.03ms]
+(pass) rejects concurrent captures and releases the lock when the upload finishes [51.29ms]
+
+src/core/uploader.test.ts:
+(pass) uploader > generateObjectKey > should generate key with date folder and .jpg extension [0.15ms]
+(pass) uploader > generateObjectKey > should generate unique keys for same date [0.03ms]
+(pass) uploader > generateObjectKey > should use correct date folder format YYYY-MM-DD [0.01ms]
+(pass) uploader > generateObjectKey > should use UTC date for folder name [0.01ms]
+(pass) uploader > buildPublicUrl > should combine domain and object key with https [0.10ms]
+(pass) uploader > buildPublicUrl > should not double-slash if domain has trailing slash [0.02ms]
+(pass) uploader > buildPublicUrl > should handle domain with path prefix [0.03ms]
+(pass) uploader > buildPublicUrl > should reject unsafe domains or traversal object keys [0.04ms]
+(pass) uploader > uploadToR2 > uploads actual JPEG bytes with the configured bucket and a unique key [0.16ms]
+(pass) uploader > uploadToR2 > should return the public URL of the uploaded file [0.06ms]
+(pass) uploader > uploadToR2 > should propagate S3 upload errors [0.06ms]
+
+src/core/connection.test.ts:
+(pass) connection verification > tests the supplied bucket with HEAD [0.10ms]
+(pass) connection verification > shows a request failure [0.04ms]
+(pass) connection verification > handles a non-Error rejection [0.03ms]
+
+src/core/r2-config.test.ts:
+(pass) R2Config validation > validateR2Config > should return valid for a complete valid config [0.03ms]
+(pass) R2Config validation > validateR2Config > should reject empty endpoint [0.02ms]
+(pass) R2Config validation > validateR2Config > should reject whitespace-only endpoint [0.01ms]
+(pass) R2Config validation > validateR2Config > should reject endpoint without https [0.01ms]
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://localhost [0.02ms]
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://127.0.0.1:8443
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://evil.example.com
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://r2.cloudflarestorage.com
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://abc.r2.cloudflarestorage.com:8443
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://abc.r2.cloudflarestorage.com/extra
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://@abc.r2.cloudflarestorage.com
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://abc.r2.cloudflarestorage.com?
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://abc.r2.cloudflarestorage.com#
+(pass) R2Config validation > validateR2Config > should reject non-R2 or unsafe endpoint https://abc.r2.cloudflarestorage.com\evil
+(pass) R2Config validation > validateR2Config > should accept regional/jurisdictional R2 endpoints
+(pass) R2Config validation > validateR2Config > should reject invalid bucket name .. [0.01ms]
+(pass) R2Config validation > validateR2Config > should reject invalid bucket name .
+(pass) R2Config validation > validateR2Config > should reject invalid bucket name ab
+(pass) R2Config validation > validateR2Config > should reject invalid bucket name UPPER
+(pass) R2Config validation > validateR2Config > should reject invalid bucket name bad_bucket
+(pass) R2Config validation > validateR2Config > should reject invalid bucket name bad/bucket
+(pass) R2Config validation > validateR2Config > should reject invalid bucket name -leading
+(pass) R2Config validation > validateR2Config > should reject invalid accessKeyId "bad key" [0.01ms]
+(pass) R2Config validation > validateR2Config > should reject invalid accessKeyId "bad,key"
+(pass) R2Config validation > validateR2Config > should reject invalid accessKeyId "bad/key"
+(pass) R2Config validation > validateR2Config > should reject invalid accessKeyId "bad\nkey"
+(pass) R2Config validation > validateR2Config > should reject secretAccessKey with control characters [0.01ms]
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain cdn.example.com? [0.01ms]
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain cdn.example.com#
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain https://@evil.com
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain //evil.com
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain cdn.example.com\path
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain cdn.example.com/..
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain cdn.example.com/.
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain cdn.example.com//double
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain localhost
+(pass) R2Config validation > validateR2Config > should reject unsafe customDomain http://cdn.example.com
+(pass) R2Config validation > validateR2Config > should reject invalid endpoint format [0.02ms]
+(pass) R2Config validation > validateR2Config > should reject empty accessKeyId [0.01ms]
+(pass) R2Config validation > validateR2Config > should reject empty secretAccessKey [0.01ms]
+(pass) R2Config validation > validateR2Config > should reject empty bucketName
+(pass) R2Config validation > validateR2Config > should reject empty customDomain
+(pass) R2Config validation > validateR2Config > should accept customDomain without protocol
+(pass) R2Config validation > validateR2Config > should accept customDomain with subdomain
+(pass) R2Config validation > validateR2Config > should reject jpgQuality below 1 [0.01ms]
+(pass) R2Config validation > validateR2Config > should reject jpgQuality above 100 [0.01ms]
+(pass) R2Config validation > validateR2Config > should accept jpgQuality of 1
+(pass) R2Config validation > validateR2Config > should accept jpgQuality of 100
+(pass) R2Config validation > validateR2Config > should reject non-integer jpgQuality
+(pass) R2Config validation > validateR2Config > should reject non-integer maxScreens [0.02ms]
+(pass) R2Config validation > validateR2Config > should reject maxScreens below 1
+(pass) R2Config validation > validateR2Config > should reject maxScreens above 100 [0.01ms]
+(pass) R2Config validation > validateR2Config > should collect multiple errors at once [0.03ms]
+(pass) R2Config validation > R2ConfigValidationResult type > should have correct shape when valid
+(pass) R2Config validation > R2ConfigValidationResult type > should have correct shape when invalid
+(pass) R2Config validation > parseR2Endpoint > should return empty endpoint for empty input [0.01ms]
+(pass) R2Config validation > parseR2Endpoint > should return input as-is when not a valid URL
+(pass) R2Config validation > parseR2Endpoint > should extract endpoint without bucket from bare URL
+(pass) R2Config validation > parseR2Endpoint > should extract endpoint without bucket from URL with trailing slash
+(pass) R2Config validation > parseR2Endpoint > should extract endpoint and bucket name from full S3 API URL
+(pass) R2Config validation > parseR2Endpoint > should extract only first path segment as bucket name
+(pass) R2Config validation > parseR2Endpoint > should handle URL with trailing slash after bucket name
+(pass) R2Config validation > parseR2Endpoint > should trim whitespace from input
+(pass) R2Config validation > parseR2Endpoint > should work with non-R2 S3-compatible endpoints
+
+src/core/storage.test.ts:
+(pass) storage > loadConfig > should return default config when nothing is stored [0.08ms]
+(pass) storage > loadConfig > should return stored config when available [0.04ms]
+(pass) storage > loadConfig > should merge partial stored config with defaults [0.05ms]
+(pass) storage > saveConfig > should persist config to chrome.storage.local [0.05ms]
+(pass) storage > saveConfig > should strip trailing slash from customDomain before saving [0.03ms]
+(pass) storage > clearConfig > should remove saved r2config from chrome.storage.local [0.05ms]
+
+src/core/screenshot.test.ts:
+(pass) screenshot > captureVisibleTab > should call chrome.tabs.captureVisibleTab with jpeg format [1.19ms]
+(pass) screenshot > captureVisibleTab > should pass custom quality or png format to capture options [0.44ms]
+(pass) screenshot > captureVisibleTab > should throttle the 3rd capture within the 1050ms sliding window [0.53ms]
+(pass) screenshot > captureVisibleTab > should back off and retry once on MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND [0.45ms]
+(pass) screenshot > captureVisibleTab > should propagate non-rate-limit errors from chrome API [0.35ms]
+(pass) screenshot > captureVisibleTab > should abort when signal is cancelled [0.33ms]
+(pass) screenshot > abortableDelay & withTimeout > resolves immediately for non-positive delay and aborts pending delay [0.35ms]
+(pass) screenshot > abortableDelay & withTimeout > rejects with timeout message when operation hangs [0.34ms]
+(pass) screenshot > abortableDelay & withTimeout > rejects with abort reason when signal aborts during withTimeout [0.33ms]
+(pass) screenshot > dataUrlToBlob > should convert a valid data URL to a Blob [0.39ms]
+(pass) screenshot > dataUrlToBlob > should fall back to atob when Uint8Array.fromBase64 is absent [0.41ms]
+(pass) screenshot > dataUrlToBlob > should throw on invalid data URL not-a-data-url [0.28ms]
+(pass) screenshot > dataUrlToBlob > should throw on invalid data URL data: [0.29ms]
+(pass) screenshot > dataUrlToBlob > should throw on invalid data URL data:image/jpeg, [0.29ms]
+(pass) screenshot > dataUrlToBlob > should throw on invalid data URL data:;base64,/w== [0.29ms]
+(pass) screenshot > dataUrlToBlob > should throw on invalid data URL data:image/jpeg;base64, [0.28ms]
+
+src/core/full-page-screenshot.test.ts:
+(pass) full-page-screenshot > getPageMetrics > should return page metrics from injected script [0.11ms]
+(pass) full-page-screenshot > getPageMetrics > should throw if executeScript returns empty results [0.03ms]
+(pass) full-page-screenshot > getPageMetrics > should throw if executeScript returns null result [0.03ms]
+(pass) full-page-screenshot > getPageMetrics > should throw if executeScript returns undefined [0.02ms]
+(pass) full-page-screenshot > scrollTo > should inject scroll script with given Y position [0.06ms]
+(pass) full-page-screenshot > restoreScroll > should inject restore scroll script with original positions [0.04ms]
+(pass) full-page-screenshot > captureFullPage > short-circuits single unscaled viewport without double JPEG encoding [0.57ms]
+(pass) full-page-screenshot > captureFullPage > should capture multiple viewports with lossless PNG frames and opaque 2D context [0.19ms]
+(pass) full-page-screenshot > captureFullPage > should crop the last partial capture correctly [0.09ms]
+(pass) full-page-screenshot > captureFullPage > stitches an inner scroller with one header and footer and no gaps [0.18ms]
+(pass) full-page-screenshot > captureFullPage > should close all bitmaps after drawing [0.10ms]
+(pass) full-page-screenshot > captureFullPage > should restore scroll position after capture [0.10ms]
+(pass) full-page-screenshot > captureFullPage > should clean up bitmaps on capture error [0.08ms]
+(pass) full-page-screenshot > captureFullPage > should throw if canvas 2D context is null [0.07ms]
+(pass) full-page-screenshot > captureFullPage > should still restore scroll even if stitching fails [0.11ms]
+(pass) full-page-screenshot > captureFullPage > should swallow errors thrown by restoreScroll in the finally block [0.05ms]
+(pass) full-page memory and page safety > scales oversized captures without losing page coverage: {"viewportWidth":1920,"viewportHeight":1080,"scrollHeight":5005,"devicePixelRatio":2} [0.28ms]
+(pass) full-page memory and page safety > scales oversized captures without losing page coverage: {"viewportWidth":800,"viewportHeight":4000,"scrollHeight":40005,"devicePixelRatio":1} [0.16ms]
+(pass) full-page memory and page safety > scales oversized captures without losing page coverage: {"viewportWidth":40000,"viewportHeight":800,"scrollHeight":1600,"devicePixelRatio":1} [0.04ms]
+(pass) full-page memory and page safety > scales oversized captures without losing page coverage: {"viewportWidth":1920,"viewportHeight":1080,"scrollHeight":5005,"devicePixelRatio":2,"scrollArea":{"top":60,"height":980}} [0.07ms]
+(pass) full-page memory and page safety > rejects invalid page dimensions and restores the page: {"viewportWidth":0} [0.06ms]
+(pass) full-page memory and page safety > rejects invalid page dimensions and restores the page: {"viewportHeight":0} [0.03ms]
+(pass) full-page memory and page safety > rejects invalid page dimensions and restores the page: {"scrollHeight":0} [0.01ms]
+(pass) full-page memory and page safety > rejects invalid page dimensions and restores the page: {"viewportWidth":null} [0.01ms]
+(pass) full-page memory and page safety > rejects invalid page dimensions and restores the page: {"devicePixelRatio":0} [0.02ms]
+(pass) full-page memory and page safety > rejects invalid page dimensions and restores the page: {"devicePixelRatio":null} [0.01ms]
+(pass) full-page memory and page safety > stops before capturing a different active tab [0.04ms]
+(pass) full-page memory and page safety > stops and skips restoreScroll if the tab navigates mid-capture [0.07ms]
+(pass) full-page memory and page safety > aborts cleanly when signal is triggered mid-capture [0.08ms]
+(pass) full-page memory and page safety > releases each viewport before capturing the next one [0.07ms]
+
+src/core/s3-client.test.ts:
+(pass) native R2 Signature V4 > matches the AWS SDK signing oracle for HEAD  [1.64ms]
+(pass) native R2 Signature V4 > matches the AWS SDK signing oracle for PUT 2026-09-14/abc.jpg [0.22ms]
+(pass) native R2 Signature V4 > matches the AWS SDK signing oracle for PUT folder/a b+雪!'().jpg [0.15ms]
+(pass) native R2 Signature V4 > keeps the bucket and object path encoded and signs the auto region [0.14ms]
+(pass) native R2 Signature V4 > rejects unsafe endpoint http://example.r2.cloudflarestorage.com [0.04ms]
+(pass) native R2 Signature V4 > rejects unsafe endpoint https://example.com
+(pass) native R2 Signature V4 > rejects unsafe endpoint https://localhost
+(pass) native R2 Signature V4 > rejects unsafe endpoint https://127.0.0.1:8443
+(pass) native R2 Signature V4 > rejects unsafe endpoint https://example.r2.cloudflarestorage.com:8443
+(pass) native R2 Signature V4 > rejects unsafe endpoint https://example.r2.cloudflarestorage.com/path
+(pass) native R2 Signature V4 > rejects unsafe endpoint https://user:secret@example.r2.cloudflarestorage.com
+(pass) native R2 Signature V4 > rejects unsafe endpoint https://example.r2.cloudflarestorage.com?token=1
+(pass) native R2 Signature V4 > rejects unsafe endpoint https://example.r2.cloudflarestorage.com#fragment
+(pass) native R2 Signature V4 > rejects traversal bucket names, bad credentials, and traversal keys [0.05ms]
+(pass) native R2 Signature V4 > sends a signed PUT with no cookies, no referrer, and refuses redirects [0.26ms]
+(pass) native R2 Signature V4 > wraps fetch TimeoutError with cause [0.15ms]
+(pass) native R2 Signature V4 > propagates caller AbortSignal cancellation [0.13ms]
+(pass) native R2 Signature V4 > sends HEAD with no request body [0.12ms]
+(pass) native R2 Signature V4 > reports HTTP 403 without exposing credentials [0.12ms]
+(pass) native R2 Signature V4 > reports HTTP 500 without exposing credentials [0.08ms]
+(pass) native R2 Signature V4 > propagates network failures [0.09ms]
+
+src/shared/version.test.ts:
+(pass) getVersion > should return version from chrome.runtime.getManifest() [0.03ms]
+(pass) getVersion > should return 0.0.0 when chrome is not available [0.01ms]
+(pass) getVersion > should return 0.0.0 when getManifest throws [0.01ms]
+-----------------------------------|---------|---------|-------------------
+File                               | % Funcs | % Lines | Uncovered Line #s
+-----------------------------------|---------|---------|-------------------
+All files                          |   95.49 |   94.89 |
+ src/background/message-handler.ts |  100.00 |   96.15 | 41,53,75-76,159,173-175,219-220,230
+ src/core/connection.ts            |  100.00 |  100.00 |
+ src/core/full-page-screenshot.ts  |   75.00 |   73.88 | 58-68,71-74,76-80,82-85,87-98,100-104,108-125,127-128,156-160,182-184,199
+ src/core/r2-config.ts             |  100.00 |   99.56 | 167
+ src/core/s3-client.ts             |  100.00 |  100.00 |
+ src/core/screenshot.ts            |  100.00 |   96.58 | 17-19,57
+ src/core/storage.ts               |  100.00 |  100.00 |
+ src/core/uploader.ts              |  100.00 |   96.43 | 23
+ src/popup/main.js                 |   94.44 |   93.85 | 28-29,106,141-144,152-154,166
+ src/settings/main.js              |   87.50 |   92.99 | 139-142,247-248,255,292-293,320-326,328-330
+ src/shared/ui.js                  |   88.89 |   89.19 | 22-24,32-34,51,58
+ src/shared/version.ts             |  100.00 |  100.00 |
+-----------------------------------|---------|---------|-------------------
+
+ 240 pass
+ 0 fail
+ 824 expect() calls
+Ran 240 tests across 11 files. [2.54s]

@@ -3,7 +3,7 @@
     "message": "R2Shot"
   },
   "extDescription": {
-    "message": "Снимок экрана в один клик, загрузка в Cloudflare R2, CDN-ссылка в буфер обмена"
+    "message": "Снимайте видимую область или всю страницу, загружайте в свой бакет Cloudflare R2 и копируйте ссылку. Продукт hexly.ai."
   },
   "settingsTitle": {
     "message": "Настройки R2Shot"
@@ -201,5 +201,122 @@
   },
   "browserToR2": {
     "message": "Браузер → ваш бакет R2"
+  },
+  "htmlLang": {
+    "message": "ru"
+  },
+  "saving": {
+    "message": "Сохранение…"
+  },
+  "cancel": {
+    "message": "Отмена"
+  },
+  "clearCredentials": {
+    "message": "Очистить ключи"
+  },
+  "clearCredentialsTitle": {
+    "message": "Удалить сохранённые учётные данные?"
+  },
+  "clearCredentialsConfirm": {
+    "message": "Удалит сохранённый endpoint R2, имя бакета и ключи доступа из этого браузера."
+  },
+  "credentialsCleared": {
+    "message": "Сохранённые учётные данные удалены."
+  },
+  "showSecretAccessKey": {
+    "message": "Показать Secret Access Key"
+  },
+  "hideSecretAccessKey": {
+    "message": "Скрыть Secret Access Key"
+  },
+  "aProductOf": {
+    "message": "продукт"
+  },
+  "opensInNewTab": {
+    "message": "открывается в новой вкладке"
+  },
+  "openSettingsFailed": {
+    "message": "Не удалось открыть настройки."
+  },
+  "errEndpointRequired": {
+    "message": "Укажите URL конечной точки"
+  },
+  "errEndpointHttps": {
+    "message": "URL конечной точки должен начинаться с https://"
+  },
+  "errEndpointR2Host": {
+    "message": "URL конечной точки должен относиться к *.r2.cloudflarestorage.com"
+  },
+  "errEndpointInvalid": {
+    "message": "Укажите корректный URL конечной точки"
+  },
+  "errBucketRequired": {
+    "message": "Укажите имя бакета"
+  },
+  "errBucketInvalid": {
+    "message": "Имя бакета: 3–63 строчные латинские буквы, цифры или дефисы"
+  },
+  "errAccessKeyRequired": {
+    "message": "Укажите Access Key ID"
+  },
+  "errAccessKeyInvalid": {
+    "message": "Access Key ID содержит недопустимые символы"
+  },
+  "errSecretKeyRequired": {
+    "message": "Укажите Secret Access Key"
+  },
+  "errSecretKeyInvalid": {
+    "message": "Secret Access Key содержит недопустимые символы"
+  },
+  "errCustomDomainRequired": {
+    "message": "Укажите пользовательский домен"
+  },
+  "errCustomDomainInvalid": {
+    "message": "Укажите публичный HTTPS-домен без параметров запроса"
+  },
+  "errJpgQualityInteger": {
+    "message": "Качество JPG должно быть целым числом"
+  },
+  "errJpgQualityRange": {
+    "message": "Качество JPG должно быть от 1 до 100"
+  },
+  "errMaxScreensInteger": {
+    "message": "Лимит экранов должен быть целым числом"
+  },
+  "errMaxScreensRange": {
+    "message": "Лимит экранов должен быть от 1 до 100"
+  },
+  "errUnauthorizedSender": {
+    "message": "Неавторизованный источник запроса."
+  },
+  "errUnknownMessage": {
+    "message": "Неизвестный запрос."
+  },
+  "errCaptureInProgress": {
+    "message": "Снимок уже выполняется."
+  },
+  "errInvalidConfig": {
+    "message": "Некорректная конфигурация. Проверьте настройки."
+  },
+  "errNoActiveTab": {
+    "message": "Активная вкладка не найдена."
+  },
+  "errRestrictedPage": {
+    "message": "Съёмка недоступна на служебных страницах браузера и в Интернет-магазине Chrome. Попробуйте на обычной странице."
+  },
+  "errCaptureCancelled": {
+    "message": "Съёмка отменена."
+  },
+  "errTabChanged": {
+    "message": "Активная вкладка изменилась. Вернитесь на страницу и повторите попытку."
+  },
+  "errPageNavigated": {
+    "message": "Страница перешла по другому адресу во время съёмки. Повторите попытку."
+  },
+  "errRequestTimeout": {
+    "message": "Превышено время ожидания запроса к R2."
+  },
+  "errConnectionFailed": {
+    "message": "Ошибка проверки подключения."
   }
 }

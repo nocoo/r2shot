@@ -201,5 +201,122 @@
   },
   "browserToR2": {
     "message": "Browser → your R2 bucket"
+  },
+  "htmlLang": {
+    "message": "en"
+  },
+  "saving": {
+    "message": "Saving…"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "clearCredentials": {
+    "message": "Clear"
+  },
+  "clearCredentialsTitle": {
+    "message": "Clear saved credentials?"
+  },
+  "clearCredentialsConfirm": {
+    "message": "Remove your saved R2 endpoint, bucket, and access keys from this browser."
+  },
+  "credentialsCleared": {
+    "message": "Saved credentials cleared."
+  },
+  "showSecretAccessKey": {
+    "message": "Show Secret Access Key"
+  },
+  "hideSecretAccessKey": {
+    "message": "Hide Secret Access Key"
+  },
+  "aProductOf": {
+    "message": "a product of"
+  },
+  "opensInNewTab": {
+    "message": "opens in new tab"
+  },
+  "openSettingsFailed": {
+    "message": "Could not open settings."
+  },
+  "errEndpointRequired": {
+    "message": "Endpoint URL is required"
+  },
+  "errEndpointHttps": {
+    "message": "Endpoint URL must start with https://"
+  },
+  "errEndpointR2Host": {
+    "message": "Endpoint URL must be a *.r2.cloudflarestorage.com origin"
+  },
+  "errEndpointInvalid": {
+    "message": "Endpoint URL must be a valid URL"
+  },
+  "errBucketRequired": {
+    "message": "Bucket name is required"
+  },
+  "errBucketInvalid": {
+    "message": "Bucket name must be 3–63 lowercase letters, numbers, or hyphens"
+  },
+  "errAccessKeyRequired": {
+    "message": "Access Key ID is required"
+  },
+  "errAccessKeyInvalid": {
+    "message": "Access Key ID contains invalid characters"
+  },
+  "errSecretKeyRequired": {
+    "message": "Secret Access Key is required"
+  },
+  "errSecretKeyInvalid": {
+    "message": "Secret Access Key contains invalid characters"
+  },
+  "errCustomDomainRequired": {
+    "message": "Custom domain is required"
+  },
+  "errCustomDomainInvalid": {
+    "message": "Enter a public HTTPS domain, without query parameters"
+  },
+  "errJpgQualityInteger": {
+    "message": "JPG quality must be an integer"
+  },
+  "errJpgQualityRange": {
+    "message": "JPG quality must be between 1 and 100"
+  },
+  "errMaxScreensInteger": {
+    "message": "Max screens must be an integer"
+  },
+  "errMaxScreensRange": {
+    "message": "Max screens must be between 1 and 100"
+  },
+  "errUnauthorizedSender": {
+    "message": "Unauthorized request source."
+  },
+  "errUnknownMessage": {
+    "message": "Unknown request."
+  },
+  "errCaptureInProgress": {
+    "message": "A capture is already in progress."
+  },
+  "errInvalidConfig": {
+    "message": "Invalid configuration. Please check settings."
+  },
+  "errNoActiveTab": {
+    "message": "No active tab found."
+  },
+  "errRestrictedPage": {
+    "message": "Capture is not available on browser internal or Chrome Web Store pages. Please try on a regular web page."
+  },
+  "errCaptureCancelled": {
+    "message": "Capture cancelled."
+  },
+  "errTabChanged": {
+    "message": "The active tab changed. Return to the page and capture again."
+  },
+  "errPageNavigated": {
+    "message": "The page navigated during capture. Please try again."
+  },
+  "errRequestTimeout": {
+    "message": "R2 request timed out."
+  },
+  "errConnectionFailed": {
+    "message": "Connection test failed."
   }
 }

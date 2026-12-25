@@ -3,7 +3,7 @@
     "message": "R2Shot"
   },
   "extDescription": {
-    "message": "一键截图，上传至 Cloudflare R2，CDN 链接复制到剪贴板"
+    "message": "截取当前可见区域或整页，直接上传到你的 Cloudflare R2 存储桶，并复制公开链接。hexly.ai 出品。"
   },
   "settingsTitle": {
     "message": "R2Shot 设置"
@@ -201,5 +201,122 @@
   },
   "browserToR2": {
     "message": "浏览器 → 你的 R2 存储桶"
+  },
+  "htmlLang": {
+    "message": "zh-CN"
+  },
+  "saving": {
+    "message": "正在保存…"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "clearCredentials": {
+    "message": "清除凭据"
+  },
+  "clearCredentialsTitle": {
+    "message": "清除已保存的凭据？"
+  },
+  "clearCredentialsConfirm": {
+    "message": "将从此浏览器移除已保存的 R2 端点、存储桶名称与访问密钥。"
+  },
+  "credentialsCleared": {
+    "message": "已清除保存的凭据。"
+  },
+  "showSecretAccessKey": {
+    "message": "显示 Secret Access Key"
+  },
+  "hideSecretAccessKey": {
+    "message": "隐藏 Secret Access Key"
+  },
+  "aProductOf": {
+    "message": "出品方"
+  },
+  "opensInNewTab": {
+    "message": "在新标签页中打开"
+  },
+  "openSettingsFailed": {
+    "message": "无法打开设置页面。"
+  },
+  "errEndpointRequired": {
+    "message": "请填写端点 URL"
+  },
+  "errEndpointHttps": {
+    "message": "端点 URL 必须以 https:// 开头"
+  },
+  "errEndpointR2Host": {
+    "message": "端点 URL 必须是 *.r2.cloudflarestorage.com 域名"
+  },
+  "errEndpointInvalid": {
+    "message": "请输入有效的端点 URL"
+  },
+  "errBucketRequired": {
+    "message": "请填写存储桶名称"
+  },
+  "errBucketInvalid": {
+    "message": "存储桶名称须为 3–63 位小写字母、数字或连字符"
+  },
+  "errAccessKeyRequired": {
+    "message": "请填写 Access Key ID"
+  },
+  "errAccessKeyInvalid": {
+    "message": "Access Key ID 包含无效字符"
+  },
+  "errSecretKeyRequired": {
+    "message": "请填写 Secret Access Key"
+  },
+  "errSecretKeyInvalid": {
+    "message": "Secret Access Key 包含无效字符"
+  },
+  "errCustomDomainRequired": {
+    "message": "请填写自定义域名"
+  },
+  "errCustomDomainInvalid": {
+    "message": "请输入不含查询参数的公开 HTTPS 域名"
+  },
+  "errJpgQualityInteger": {
+    "message": "JPG 质量必须为整数"
+  },
+  "errJpgQualityRange": {
+    "message": "JPG 质量必须在 1 到 100 之间"
+  },
+  "errMaxScreensInteger": {
+    "message": "整页截图上限必须为整数"
+  },
+  "errMaxScreensRange": {
+    "message": "整页截图上限必须在 1 到 100 之间"
+  },
+  "errUnauthorizedSender": {
+    "message": "未授权的请求来源。"
+  },
+  "errUnknownMessage": {
+    "message": "未知请求。"
+  },
+  "errCaptureInProgress": {
+    "message": "已有截图正在进行中。"
+  },
+  "errInvalidConfig": {
+    "message": "配置无效，请检查设置。"
+  },
+  "errNoActiveTab": {
+    "message": "未找到当前活动标签页。"
+  },
+  "errRestrictedPage": {
+    "message": "浏览器内部页面或 Chrome 应用商店页面不支持截图，请在普通网页上重试。"
+  },
+  "errCaptureCancelled": {
+    "message": "已取消截图。"
+  },
+  "errTabChanged": {
+    "message": "活动标签页已切换，请返回原页面后重试。"
+  },
+  "errPageNavigated": {
+    "message": "截图过程中页面发生跳转，请重试。"
+  },
+  "errRequestTimeout": {
+    "message": "R2 请求超时。"
+  },
+  "errConnectionFailed": {
+    "message": "连接测试失败。"
   }
 }

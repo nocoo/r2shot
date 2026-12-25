@@ -3,7 +3,7 @@
     "message": "R2Shot"
   },
   "extDescription": {
-    "message": "Captura de tela com um clique, upload para Cloudflare R2, URL CDN copiada para a área de transferência"
+    "message": "Capture a área visível ou a página inteira, envie ao seu bucket Cloudflare R2 e copie o link público. Um produto hexly.ai."
   },
   "settingsTitle": {
     "message": "Configurações do R2Shot"
@@ -201,5 +201,122 @@
   },
   "browserToR2": {
     "message": "Navegador → seu bucket R2"
+  },
+  "htmlLang": {
+    "message": "pt-BR"
+  },
+  "saving": {
+    "message": "Salvando…"
+  },
+  "cancel": {
+    "message": "Cancelar"
+  },
+  "clearCredentials": {
+    "message": "Limpar credenciais"
+  },
+  "clearCredentialsTitle": {
+    "message": "Limpar credenciais salvas?"
+  },
+  "clearCredentialsConfirm": {
+    "message": "Remove deste navegador o endpoint R2, o bucket e as chaves de acesso salvas."
+  },
+  "credentialsCleared": {
+    "message": "Credenciais salvas removidas."
+  },
+  "showSecretAccessKey": {
+    "message": "Mostrar Secret Access Key"
+  },
+  "hideSecretAccessKey": {
+    "message": "Ocultar Secret Access Key"
+  },
+  "aProductOf": {
+    "message": "um produto da"
+  },
+  "opensInNewTab": {
+    "message": "abre em nova aba"
+  },
+  "openSettingsFailed": {
+    "message": "Não foi possível abrir as configurações."
+  },
+  "errEndpointRequired": {
+    "message": "A URL do endpoint é obrigatória"
+  },
+  "errEndpointHttps": {
+    "message": "A URL do endpoint deve começar com https://"
+  },
+  "errEndpointR2Host": {
+    "message": "A URL do endpoint deve ser uma origem *.r2.cloudflarestorage.com"
+  },
+  "errEndpointInvalid": {
+    "message": "A URL do endpoint deve ser uma URL válida"
+  },
+  "errBucketRequired": {
+    "message": "O nome do bucket é obrigatório"
+  },
+  "errBucketInvalid": {
+    "message": "O nome do bucket deve ter 3–63 letras minúsculas, números ou hífens"
+  },
+  "errAccessKeyRequired": {
+    "message": "O Access Key ID é obrigatório"
+  },
+  "errAccessKeyInvalid": {
+    "message": "O Access Key ID contém caracteres inválidos"
+  },
+  "errSecretKeyRequired": {
+    "message": "A Secret Access Key é obrigatória"
+  },
+  "errSecretKeyInvalid": {
+    "message": "A Secret Access Key contém caracteres inválidos"
+  },
+  "errCustomDomainRequired": {
+    "message": "O domínio personalizado é obrigatório"
+  },
+  "errCustomDomainInvalid": {
+    "message": "Informe um domínio HTTPS público sem parâmetros de consulta"
+  },
+  "errJpgQualityInteger": {
+    "message": "A qualidade JPG deve ser um número inteiro"
+  },
+  "errJpgQualityRange": {
+    "message": "A qualidade JPG deve ficar entre 1 e 100"
+  },
+  "errMaxScreensInteger": {
+    "message": "O limite de telas deve ser um número inteiro"
+  },
+  "errMaxScreensRange": {
+    "message": "O limite de telas deve ficar entre 1 e 100"
+  },
+  "errUnauthorizedSender": {
+    "message": "Origem da solicitação não autorizada."
+  },
+  "errUnknownMessage": {
+    "message": "Solicitação desconhecida."
+  },
+  "errCaptureInProgress": {
+    "message": "Já existe uma captura em andamento."
+  },
+  "errInvalidConfig": {
+    "message": "Configuração inválida. Verifique as configurações."
+  },
+  "errNoActiveTab": {
+    "message": "Nenhuma aba ativa encontrada."
+  },
+  "errRestrictedPage": {
+    "message": "A captura não está disponível em páginas internas do navegador nem na Chrome Web Store. Tente em uma página comum."
+  },
+  "errCaptureCancelled": {
+    "message": "Captura cancelada."
+  },
+  "errTabChanged": {
+    "message": "A aba ativa mudou. Volte para a página e tente novamente."
+  },
+  "errPageNavigated": {
+    "message": "A página mudou durante a captura. Tente novamente."
+  },
+  "errRequestTimeout": {
+    "message": "Tempo limite da solicitação R2 esgotado."
+  },
+  "errConnectionFailed": {
+    "message": "Falha no teste de conexão."
   }
 }

@@ -3,7 +3,7 @@
     "message": "R2Shot"
   },
   "extDescription": {
-    "message": "一鍵截圖，上傳至 Cloudflare R2，CDN 連結複製到剪貼簿"
+    "message": "擷取可見區域或整頁，直接上傳至你的 Cloudflare R2 儲存桶，並複製公開連結。hexly.ai 出品。"
   },
   "settingsTitle": {
     "message": "R2Shot 設定"
@@ -201,5 +201,122 @@
   },
   "browserToR2": {
     "message": "瀏覽器 → 你的 R2 儲存貯體"
+  },
+  "htmlLang": {
+    "message": "zh-TW"
+  },
+  "saving": {
+    "message": "儲存中…"
+  },
+  "cancel": {
+    "message": "取消"
+  },
+  "clearCredentials": {
+    "message": "清除憑證"
+  },
+  "clearCredentialsTitle": {
+    "message": "清除已儲存的憑證？"
+  },
+  "clearCredentialsConfirm": {
+    "message": "將從此瀏覽器移除已儲存的 R2 端點、儲存桶名稱與存取金鑰。"
+  },
+  "credentialsCleared": {
+    "message": "已清除儲存的憑證。"
+  },
+  "showSecretAccessKey": {
+    "message": "顯示 Secret Access Key"
+  },
+  "hideSecretAccessKey": {
+    "message": "隱藏 Secret Access Key"
+  },
+  "aProductOf": {
+    "message": "出品方"
+  },
+  "opensInNewTab": {
+    "message": "在新分頁中開啟"
+  },
+  "openSettingsFailed": {
+    "message": "無法開啟設定頁面。"
+  },
+  "errEndpointRequired": {
+    "message": "請輸入端點 URL"
+  },
+  "errEndpointHttps": {
+    "message": "端點 URL 必須以 https:// 開頭"
+  },
+  "errEndpointR2Host": {
+    "message": "端點 URL 必須為 *.r2.cloudflarestorage.com 網域"
+  },
+  "errEndpointInvalid": {
+    "message": "請輸入有效的端點 URL"
+  },
+  "errBucketRequired": {
+    "message": "請輸入儲存桶名稱"
+  },
+  "errBucketInvalid": {
+    "message": "儲存桶名稱須為 3–63 位小寫字母、數字或連字號"
+  },
+  "errAccessKeyRequired": {
+    "message": "請輸入 Access Key ID"
+  },
+  "errAccessKeyInvalid": {
+    "message": "Access Key ID 包含無效字元"
+  },
+  "errSecretKeyRequired": {
+    "message": "請輸入 Secret Access Key"
+  },
+  "errSecretKeyInvalid": {
+    "message": "Secret Access Key 包含無效字元"
+  },
+  "errCustomDomainRequired": {
+    "message": "請輸入自訂網域"
+  },
+  "errCustomDomainInvalid": {
+    "message": "請輸入不含查詢參數的公開 HTTPS 網域"
+  },
+  "errJpgQualityInteger": {
+    "message": "JPG 品質必須為整數"
+  },
+  "errJpgQualityRange": {
+    "message": "JPG 品質必須介於 1 到 100 之間"
+  },
+  "errMaxScreensInteger": {
+    "message": "整頁截圖上限必須為整數"
+  },
+  "errMaxScreensRange": {
+    "message": "整頁截圖上限必須介於 1 到 100 之間"
+  },
+  "errUnauthorizedSender": {
+    "message": "未授權的請求來源。"
+  },
+  "errUnknownMessage": {
+    "message": "未知請求。"
+  },
+  "errCaptureInProgress": {
+    "message": "目前已有截圖正在進行中。"
+  },
+  "errInvalidConfig": {
+    "message": "設定無效，請檢查設定項目。"
+  },
+  "errNoActiveTab": {
+    "message": "找不到目前的使用中分頁。"
+  },
+  "errRestrictedPage": {
+    "message": "瀏覽器內部頁面或 Chrome 線上應用程式商店不支援截圖，請於一般網頁重試。"
+  },
+  "errCaptureCancelled": {
+    "message": "已取消截圖。"
+  },
+  "errTabChanged": {
+    "message": "使用中分頁已切換，請返回原頁面後再試。"
+  },
+  "errPageNavigated": {
+    "message": "截圖期間頁面已跳轉，請再試一次。"
+  },
+  "errRequestTimeout": {
+    "message": "R2 請求逾時。"
+  },
+  "errConnectionFailed": {
+    "message": "連線測試失敗。"
   }
 }

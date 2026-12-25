@@ -3,7 +3,7 @@
     "message": "R2Shot"
   },
   "extDescription": {
-    "message": "ワンクリックでスクリーンショットを撮影、Cloudflare R2にアップロード、CDN URLをクリップボードにコピー"
+    "message": "表示領域やページ全体を撮影し、自分のCloudflare R2バケットへ直接アップロードして公開リンクをコピー。hexly.ai製。"
   },
   "settingsTitle": {
     "message": "R2Shot 設定"
@@ -201,5 +201,122 @@
   },
   "browserToR2": {
     "message": "ブラウザ → 自分のR2バケット"
+  },
+  "htmlLang": {
+    "message": "ja"
+  },
+  "saving": {
+    "message": "保存中…"
+  },
+  "cancel": {
+    "message": "キャンセル"
+  },
+  "clearCredentials": {
+    "message": "認証情報を消去"
+  },
+  "clearCredentialsTitle": {
+    "message": "保存済みの認証情報を消去しますか？"
+  },
+  "clearCredentialsConfirm": {
+    "message": "このブラウザに保存されているR2エンドポイント、バケット名、アクセスキーを削除します。"
+  },
+  "credentialsCleared": {
+    "message": "保存済みの認証情報を消去しました。"
+  },
+  "showSecretAccessKey": {
+    "message": "Secret Access Key を表示"
+  },
+  "hideSecretAccessKey": {
+    "message": "Secret Access Key を非表示"
+  },
+  "aProductOf": {
+    "message": "提供元"
+  },
+  "opensInNewTab": {
+    "message": "新しいタブで開きます"
+  },
+  "openSettingsFailed": {
+    "message": "設定画面を開けませんでした。"
+  },
+  "errEndpointRequired": {
+    "message": "エンドポイント URL を入力してください"
+  },
+  "errEndpointHttps": {
+    "message": "エンドポイント URL は https:// で始まる必要があります"
+  },
+  "errEndpointR2Host": {
+    "message": "エンドポイント URL は *.r2.cloudflarestorage.com である必要があります"
+  },
+  "errEndpointInvalid": {
+    "message": "有効なエンドポイント URL を入力してください"
+  },
+  "errBucketRequired": {
+    "message": "バケット名を入力してください"
+  },
+  "errBucketInvalid": {
+    "message": "バケット名は 3〜63 文字の小文字英数字とハイフンで指定してください"
+  },
+  "errAccessKeyRequired": {
+    "message": "Access Key ID を入力してください"
+  },
+  "errAccessKeyInvalid": {
+    "message": "Access Key ID に無効な文字が含まれています"
+  },
+  "errSecretKeyRequired": {
+    "message": "Secret Access Key を入力してください"
+  },
+  "errSecretKeyInvalid": {
+    "message": "Secret Access Key に無効な文字が含まれています"
+  },
+  "errCustomDomainRequired": {
+    "message": "カスタムドメインを入力してください"
+  },
+  "errCustomDomainInvalid": {
+    "message": "クエリパラメータを含まない公開 HTTPS ドメインを入力してください"
+  },
+  "errJpgQualityInteger": {
+    "message": "JPG 品質は整数で入力してください"
+  },
+  "errJpgQualityRange": {
+    "message": "JPG 品質は 1〜100 の範囲で指定してください"
+  },
+  "errMaxScreensInteger": {
+    "message": "最大画面数は整数で入力してください"
+  },
+  "errMaxScreensRange": {
+    "message": "最大画面数は 1〜100 の範囲で指定してください"
+  },
+  "errUnauthorizedSender": {
+    "message": "許可されていない送信元です。"
+  },
+  "errUnknownMessage": {
+    "message": "不明なリクエストです。"
+  },
+  "errCaptureInProgress": {
+    "message": "キャプチャが既に進行中です。"
+  },
+  "errInvalidConfig": {
+    "message": "設定が無効です。設定画面を確認してください。"
+  },
+  "errNoActiveTab": {
+    "message": "アクティブなタブが見つかりません。"
+  },
+  "errRestrictedPage": {
+    "message": "ブラウザ内部ページや Chrome ウェブストアではキャプチャできません。通常の Web ページでお試しください。"
+  },
+  "errCaptureCancelled": {
+    "message": "キャプチャをキャンセルしました。"
+  },
+  "errTabChanged": {
+    "message": "アクティブなタブが切り替わりました。元のページに戻って再試行してください。"
+  },
+  "errPageNavigated": {
+    "message": "キャプチャ中にページが移動しました。もう一度お試しください。"
+  },
+  "errRequestTimeout": {
+    "message": "R2 へのリクエストがタイムアウトしました。"
+  },
+  "errConnectionFailed": {
+    "message": "接続テストに失敗しました。"
   }
 }

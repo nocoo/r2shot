@@ -1,0 +1,14 @@
+Browser: Chrome/159.0.8154.113
+PASS Packaged settings: version, endpoint parsing, unsaved connection test, validation and storage
+PASS Real visible-tab capture, JPEG dimensions and signed upload bytes
+PASS Full-page stitching, output dimensions and restored scroll position
+PASS Failed upload, hidden result and successful retry
+PASS Clipboard success and denial with isolated stubs
+PASS Inner scrolling content, header/footer pixels, scroll restoration: DPR 1, limit 5
+PASS Inner scrolling content, header/footer pixels, scroll restoration: DPR 2, limit 2
+PASS Oversized page preserved from top to bottom: captured-large-page, 3503 × 9133
+PASS Oversized page preserved from top to bottom: captured-tall-page, 655 × 32767
+PASS Settings fit 390, 860 and 1280px widths
+PASS Light/dark UI and result screenshots from the installed extension
+PASS UI tokens, native popup sizing, Lucide states, contrast, locales and reduced motion
+PASS 12 Chrome extension scenarios

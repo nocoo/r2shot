@@ -5,6 +5,18 @@ All notable changes to R2Shot will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.1.1] - 2026-12-25
+
+### Fixed
+
+- Unblock reopened popup capture cancellation when `chrome.storage.session` removes the capture state key, prevent open-popup double status handling/focus steals, and preserve keyboard focus when submitting from scope radios or hiding Cancel.
+- Fix screen-reader live-region duplicate replay across odd/even sequences, cancel stale pending announcement frames, and clear `#sr-status` when clearing active status messages without clobbering sibling banners.
+- Wrap base input/select CSS rules in `:where(...)` so `:focus-visible` renders a full 2px focus ring on all form inputs, align `:user-invalid:focus` error styling, raise dark-mode invalid border / slider / selected scope contrast above 3:1, add a non-color active sidebar indicator, and fix active sidebar icon contrast under `@media (forced-colors: active)`.
+- Sync `<meta name="color-scheme">` in `/theme-init.js` and `applyTheme()`, enforce 44px touch targets on coarse pointers, and prevent 200% text-scale overflow on `.appearance-control`.
+- Preserve `errRequestTimeout` / `errConnectionFailed` error codes across `verifyR2Connection()` and overall 180s capture timeouts, add timeout protection to `restoreScroll()`, check tab navigation before scrolling the next frame, harden `isAuthorizedSender` protocol/host checks, and tighten extension CSP (`trusted-types 'none'`, remove unused `img-src data:`).
+- Reject percent-encoded dot segments in `customDomain`, avoid double-encoding pre-encoded path prefixes in `buildPublicUrl()`, and restrict `accessKeyId` to printable ASCII excluding header delimiters.
+- Guard Clear credentials confirmation against busy states, add `autofocus` on Cancel and `overscroll-behavior: contain` on the modal, reset `:user-invalid` state on clear/blur, unify English `Clear credentials` wording with the other 9 locales, and refresh Chrome Web Store listing copy and materials for `2.1.1`.
+
 ## [2.1.0] - 2026-12-25
 
 ### Added
@@ -299,6 +311,7 @@ Initial public release.
 - 115 tests (108 unit + 7 E2E), 97%+ coverage
 - Git hooks — pre-commit (UT), pre-push (UT + lint)
 
+[2.1.1]: https://github.com/nocoo/r2shot/releases/tag/v2.1.1
 [2.1.0]: https://github.com/nocoo/r2shot/releases/tag/v2.1.0
 [2.0.10]: https://github.com/nocoo/r2shot/releases/tag/v2.0.10
 [2.0.9]: https://github.com/nocoo/r2shot/releases/tag/v2.0.9

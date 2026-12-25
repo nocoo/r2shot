@@ -138,6 +138,6 @@ A product of [hexly.ai](https://hexly.ai).
 
 ## Design and submission materials
 
-[Concepts and approved family designs](design/README.md) · [R2Shot 2.1.0 gallery](../materials/2.1.0/index.html) · [Manual testing](../materials/2.1.0/TESTING.md)
+[Concepts and approved family designs](design/README.md) · [R2Shot 2.1.1 gallery](../materials/2.1.1/index.html) · [Manual testing](../materials/2.1.1/TESTING.md)
 
 Run `bun run materials` from this repository to generate its own tested package, English store copy, promotional assets and standalone website. Original artwork, prompts and design references are retained. See [the directory and reproduction guide](../materials/README.md).

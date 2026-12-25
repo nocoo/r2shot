@@ -1,0 +1,17 @@
+$ bun test tests/workflow.test.ts
+bun test v1.5.0 (9749a871a)
+
+tests/workflow.test.ts:
+(pass) capture and upload through real validation, encoding and signing > saves configuration, captures JPEG, signs and uploads bytes, and returns the public URL [2.55ms]
+(pass) capture and upload through real validation, encoding and signing > uses saved quality and normalizes a pasted HTTPS public domain [0.37ms]
+(pass) capture and upload through real validation, encoding and signing > does not capture or upload without valid configuration [0.06ms]
+(pass) capture and upload through real validation, encoding and signing > does not upload if screenshot capture fails [0.15ms]
+(pass) capture and upload through real validation, encoding and signing > returns a failed upload without fabricating a public URL [0.29ms]
+(pass) capture and upload through real validation, encoding and signing > tests unsaved credentials with a signed HEAD request [0.36ms]
+(pass) capture and upload through real validation, encoding and signing > uses the saved configuration when no override is supplied [0.20ms]
+(pass) capture and upload through real validation, encoding and signing > surfaces connection failures [0.19ms]
+
+ 8 pass
+ 0 fail
+ 20 expect() calls
+Ran 8 tests across 1 file. [19.00ms]

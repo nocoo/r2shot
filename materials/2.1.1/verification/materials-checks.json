@@ -1,0 +1,18 @@
+{
+  "version": "2.1.1",
+  "browser": "Chrome/159.0.8154.113",
+  "checks": [
+    "All 9 store images have the required dimensions and opaque RGB format",
+    "materials/2.1.1/index.html: local links, offline resources and responsive layout",
+    "materials/2.1.1/site/index.html: local links, offline resources and responsive layout",
+    "materials/2.1.1/preview.html: local links, offline resources and responsive layout",
+    "docs/design/2.0.0/preview.html: local links, offline resources and responsive layout",
+    "docs/design/2.0.0/index.html: local links, offline resources and responsive layout",
+    "docs/design/2026-09-14-concepts/index.html: local links, offline resources and responsive layout",
+    "Landing-page native view switch and FAQ work",
+    "Gallery copy action works with an isolated clipboard stub",
+    "Independent packaged-UI preview updates page context and resets"
+  ],
+  "console_errors": [],
+  "external_requests": []
+}

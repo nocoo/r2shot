@@ -1,0 +1,11 @@
+activeTab
+Captures the active tab after a user gesture and displays its title and host/path in the popup.
+
+scripting
+Reads page dimensions and scrolls the active tab during full-page capture, then restores its original position. No persistent content script runs on navigation.
+
+storage
+Stores the R2 endpoint, bucket, access key ID, secret access key, public domain, image quality, full-page limit, theme, and temporary session capture status locally in the browser.
+
+Host permissions: https://*.r2.cloudflarestorage.com/*
+Allows direct authenticated requests to the Cloudflare R2 endpoint entered by the user to test bucket reachability and upload JPEG screenshots. The wildcard covers Cloudflare account and regional/jurisdictional R2 endpoints; no other external hosts are requested.

@@ -1,0 +1,9 @@
+R2Shot 2.1.1
+
+• Fixed reopened-popup capture cancellation, duplicate screen-reader announcements, and keyboard focus restoration.
+• Restored 2px keyboard focus rings across all form inputs, improved dark-mode non-text contrast and high-contrast mode navigation icons, and expanded touch targets.
+• Preserved localized timeout messages for connection tests and long captures, added scroll-restore timeout protection, and hardened public domain and credential validation.
+• Unified English Clear credentials label with all other languages and synced theme color-scheme metadata.
+• Existing local R2 configuration and theme are retained. Requires Chrome 123 or later.
+
+A product of hexly.ai.

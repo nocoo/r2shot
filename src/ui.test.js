@@ -66,6 +66,7 @@ async function setup(
     ...overrides,
   });
   listeners = [];
+  document.head.innerHTML = '<meta name="color-scheme" content="light dark">';
   document.body.innerHTML = readFileSync(
     kind === "popup" ? "popup.html" : "settings.html",
     "utf8",
@@ -73,6 +74,15 @@ async function setup(
     .split(/<body[^>]*>/)[1]
     .split("</body>")[0]
     .split("<script")[0];
+  const dialog = document.getElementById("clear-dialog");
+  if (dialog && typeof dialog.showModal !== "function") {
+    dialog.showModal = () => {
+      dialog.setAttribute("open", "");
+    };
+    dialog.close = () => {
+      dialog.removeAttribute("open");
+    };
+  }
   const storage = {
     get: vi.fn(async () => {
       if (loadError) throw loadError;
@@ -119,7 +129,7 @@ async function setup(
       getUILanguage: () => "en-US",
     },
     runtime: {
-      getManifest: () => ({ version: "2.1.0" }),
+      getManifest: () => ({ version: "2.1.1" }),
       openOptionsPage: vi.fn().mockResolvedValue(undefined),
       sendMessage,
     },
@@ -161,7 +171,7 @@ describe("native popup", () => {
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.documentElement.lang).toBe("en");
     expect(localStorage.getItem("r2shot_theme")).toBe("light");
-    expect(document.querySelector("[data-version]").textContent).toBe("v2.1.0");
+    expect(document.querySelector("[data-version]").textContent).toBe("v2.1.1");
     expect(get("capture-status").dataset.state).toBeUndefined();
     click("settings");
     expect(chrome.runtime.openOptionsPage).toHaveBeenCalled();
@@ -284,6 +294,157 @@ describe("native popup", () => {
     });
   });
 
+  it("unblocks a reopened popup and restores focus when a working capture is cancelled (session key removed)", async () => {
+    await setup("popup");
+    for (const listener of listeners) {
+      listener(
+        {
+          r2shot_capture_state: {
+            newValue: { status: "working", updatedAt: Date.now() },
+          },
+        },
+        "session",
+      );
+    }
+    expect(get("capture-scope").disabled).toBe(true);
+    expect(get("cancel-capture").hidden).toBe(false);
+    get("cancel-capture").focus();
+    click("cancel-capture");
+    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({
+      type: "CANCEL_CAPTURE",
+    });
+    // SW calls chrome.storage.session.remove -> newValue is undefined
+    for (const listener of listeners) {
+      listener(
+        {
+          r2shot_capture_state: {
+            oldValue: { status: "working", updatedAt: Date.now() },
+            newValue: undefined,
+          },
+        },
+        "session",
+      );
+    }
+    expect(get("capture-scope").disabled).toBe(false);
+    expect(get("cancel-capture").hidden).toBe(true);
+    expect(get("capture").hasAttribute("aria-busy")).toBe(false);
+    expect(get("capture").hasAttribute("aria-disabled")).toBe(false);
+    expect(text("capture-status")).toBe(messages.errCaptureCancelled.message);
+    expect(document.activeElement).toBe(get("capture"));
+  });
+
+  it("does not double-process session updates while this popup owns the active capture", async () => {
+    await setup("popup");
+    let finish;
+    chrome.runtime.sendMessage.mockImplementation((message) => {
+      if (message.type === "CAPTURE_AND_UPLOAD") {
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      }
+      return Promise.resolve({ success: true });
+    });
+    submit("capture-form");
+    // Simulate SW writing working & success states to session storage while popup stays open
+    for (const listener of listeners) {
+      listener(
+        {
+          r2shot_capture_state: {
+            newValue: { status: "working", updatedAt: Date.now() },
+          },
+        },
+        "session",
+      );
+    }
+    for (const listener of listeners) {
+      listener(
+        {
+          r2shot_capture_state: {
+            newValue: {
+              status: "success",
+              url: "https://images.example.com/2026-12-25/one.jpg",
+              updatedAt: Date.now(),
+            },
+          },
+        },
+        "session",
+      );
+    }
+    // Popup owning the capture waits for sendMessage response instead of duplicating handling
+    expect(get("result").hidden).toBe(true);
+    finish({
+      success: true,
+      url: "https://images.example.com/2026-12-25/one.jpg",
+    });
+    await vi.waitFor(() => expect(get("result").hidden).toBe(false));
+    expect(
+      chrome.runtime.sendMessage.mock.calls.filter(
+        ([m]) => m.type === "CLEAR_CAPTURE_STATE",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("preserves keyboard focus when submitting from a scope radio or hiding cancel", async () => {
+    await setup("popup");
+    let finish;
+    chrome.runtime.sendMessage.mockImplementation((message) => {
+      if (message.type === "CAPTURE_AND_UPLOAD") {
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      }
+      return Promise.resolve({ success: true });
+    });
+    get("scope-visible").focus();
+    submit("capture-form");
+    expect(document.activeElement).toBe(get("capture"));
+    get("cancel-capture").focus();
+    finish({ success: false, error: "Upload denied" });
+    await vi.waitFor(() => expect(get("cancel-capture").hidden).toBe(true));
+    expect(document.activeElement).toBe(get("capture"));
+  });
+
+  it("alternates repeated live announcements regardless of parity and clears #sr-status on empty status", async () => {
+    await setup("popup");
+    const { announce, showStatus } = await import("./shared/ui");
+    announce("First");
+    const first = get("sr-status").textContent;
+    expect(first).toBe("First");
+    announce("Copied!");
+    const second = get("sr-status").textContent;
+    expect(second).toBe("Copied!");
+    announce("Copied!");
+    const third = get("sr-status").textContent;
+    expect(third).not.toBe(second);
+    expect(third.trim()).toBe("Copied!");
+    announce("Copied!");
+    const fourth = get("sr-status").textContent;
+    expect(fourth).not.toBe(third);
+    showStatus(get("capture-status"), "Copied!", "success");
+    expect(get("sr-status").textContent.trim()).toBe("Copied!");
+    showStatus(get("capture-status"), "");
+    expect(get("sr-status").textContent).toBe("");
+
+    // Verify requestAnimationFrame + cancelAnimationFrame deduplicates same-frame clears
+    const callbacks = new Map();
+    let nextId = 1;
+    vi.stubGlobal("requestAnimationFrame", (cb) => {
+      const id = nextId++;
+      callbacks.set(id, cb);
+      return id;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id) => {
+      callbacks.delete(id);
+    });
+    announce("Transient");
+    expect(callbacks.size).toBe(1);
+    announce("");
+    expect(callbacks.size).toBe(0);
+    announce("Final");
+    for (const cb of callbacks.values()) cb();
+    expect(get("sr-status").textContent).toBe("Final");
+  });
+
   it.each([{ success: false, error: "Upload denied" }, undefined])(
     "shows failed responses without a success URL",
     async (response) => {
@@ -357,16 +518,33 @@ describe("native popup", () => {
     expect(text("copy")).toBe(messages.copyUrl.message);
   });
 
-  it("updates its destination and theme when settings change", async () => {
+  it("updates its destination, theme, and color-scheme meta when settings change", async () => {
     await setup("popup");
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    expect(meta.getAttribute("content")).toBe("light");
     await chrome.storage.local.set({
       r2config: { ...config, bucketName: "new-bucket" },
       r2shot_theme: "dark",
     });
     await vi.waitFor(() => expect(text("bucket")).toBe("new-bucket"));
     expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(meta.getAttribute("content")).toBe("dark");
     await chrome.storage.local.set({ r2shot_theme: "system" });
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
+    expect(meta.getAttribute("content")).toBe("light dark");
+  });
+
+  it("syncs color-scheme meta in theme-init.js before first paint", () => {
+    document.head.innerHTML = '<meta name="color-scheme" content="light dark">';
+    localStorage.setItem("r2shot_theme", "dark");
+    const initScript = readFileSync("public/theme-init.js", "utf8");
+    new Function(initScript)();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(
+      document
+        .querySelector('meta[name="color-scheme"]')
+        .getAttribute("content"),
+    ).toBe("dark");
   });
 
   it("reports configuration loading failures", async () => {
@@ -382,7 +560,7 @@ describe("native settings", () => {
     expect(get("endpoint").value).toBe(config.endpoint);
     expect(get("secretAccessKey").value).toBe(config.secretAccessKey);
     expect(get("maxScreens").value).toBe("5");
-    expect(document.querySelector("[data-version]").textContent).toBe("v2.1.0");
+    expect(document.querySelector("[data-version]").textContent).toBe("v2.1.1");
   });
 
   it("announces unsaved changes only once per dirty transition", async () => {
@@ -533,14 +711,82 @@ describe("native settings", () => {
     expect(get("save").querySelector('[data-lucide="save"]')).not.toBeNull();
   });
 
-  it("clears saved credentials via clear-credentials button", async () => {
+  it("clears saved credentials only after dialog confirmation, resets form, and guards busy state", async () => {
     await setup("settings");
+    expect(get("cancel-clear").hasAttribute("autofocus")).toBe(true);
+    const resetSpy = vi.spyOn(get("settings-form"), "reset");
+
     click("clear-credentials");
+    expect(get("clear-dialog").hasAttribute("open")).toBe(true);
+    expect(stored.r2config).toEqual(config);
+    click("cancel-clear");
+    expect(get("clear-dialog").hasAttribute("open")).toBe(false);
+    expect(stored.r2config).toEqual(config);
+
+    click("clear-credentials");
+    click("confirm-clear");
     await vi.waitFor(() => expect(get("endpoint").value).toBe(""));
+    expect(resetSpy).toHaveBeenCalled();
     expect(stored.r2config).toBeUndefined();
     expect(get("secretAccessKey").value).toBe("");
     expect(text("save-status")).toBe(messages.credentialsCleared.message);
     expect(document.activeElement).toBe(get("endpoint"));
+  });
+
+  it("does not silently delete credentials when showModal is unavailable or while saving", async () => {
+    await setup("settings");
+    const dialog = get("clear-dialog");
+    dialog.showModal = undefined;
+    const confirmMock = vi.fn().mockReturnValue(false);
+    vi.stubGlobal("confirm", confirmMock);
+    click("clear-credentials");
+    expect(confirmMock).toHaveBeenCalled();
+    expect(stored.r2config).toEqual(config);
+
+    // Guard openClearDialog while saving
+    let finishSave;
+    chrome.storage.local.set.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishSave = resolve;
+        }),
+    );
+    submit();
+    confirmMock.mockClear();
+    click("clear-credentials");
+    expect(confirmMock).not.toHaveBeenCalled();
+    finishSave();
+    await vi.waitFor(() =>
+      expect(get("save").hasAttribute("aria-busy")).toBe(false),
+    );
+  });
+
+  it("validates cleared required fields on blur when :user-invalid matches", async () => {
+    await setup("settings");
+    input("bucketName", "");
+    const origMatches = get("bucketName").matches.bind(get("bucketName"));
+    get("bucketName").matches = (selector) =>
+      selector === ":user-invalid" ? true : origMatches(selector);
+    get("bucketName").dispatchEvent(new Event("blur"));
+    expect(get("bucketName").getAttribute("aria-invalid")).toBe("true");
+    expect(text("bucketName-error")).toBe(messages.errBucketRequired.message);
+  });
+
+  it("enforces CSS focus-visible, forced-colors icon, touch target, and CSP contracts", () => {
+    const css = readFileSync("src/shared/index.css", "utf8");
+    expect(css).not.toMatch(
+      /\n\s*input:not\(\[type="range"\][^)]*\),\s*\n\s*select\s*\{[^}]*outline:\s*none;/,
+    );
+    expect(css).toContain(
+      '.settings-sidebar nav a[aria-current="location"] svg.icon {\n      color: SelectedItemText;',
+    );
+    expect(css).toContain("min-inline-size: min(11rem, 100%)");
+    expect(css).toContain("overscroll-behavior: contain");
+    const manifest = JSON.parse(readFileSync("public/manifest.json", "utf8"));
+    const csp = manifest.content_security_policy.extension_pages;
+    expect(csp).toContain("trusted-types 'none'");
+    expect(csp).not.toContain("img-src 'self' data:");
+    expect(messages.clearCredentials.message).toBe("Clear credentials");
   });
 
   it("tests unsaved connection fields without persisting them", async () => {

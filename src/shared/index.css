@@ -123,7 +123,7 @@
     --motion-normal: 180ms;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    accent-color: var(--primary);
+    accent-color: var(--link);
   }
 
   @supports (corner-shape: superellipse(1.6)) {
@@ -207,8 +207,10 @@
     overflow-wrap: break-word;
   }
 
-  input:not([type="range"], [type="radio"], [type="checkbox"]),
-  select {
+  :where(
+    input:not([type="range"], [type="radio"], [type="checkbox"]),
+    select
+  ) {
     inline-size: 100%;
     min-inline-size: 0;
     min-block-size: var(--control-h);
@@ -221,7 +223,6 @@
     box-shadow: var(--shadow-control);
     font-size: var(--text-base);
     line-height: var(--leading-body);
-    outline: none;
     transition:
       border-color var(--motion-fast) var(--ease),
       box-shadow var(--motion-fast) var(--ease),
@@ -232,26 +233,38 @@
     color: var(--muted-fg);
   }
 
-  input:not([type="range"], [type="radio"], [type="checkbox"]):focus,
-  select:focus {
+  :where(
+    input:not([type="range"], [type="radio"], [type="checkbox"]),
+    select
+  ):focus {
     border-color: var(--ring);
     box-shadow:
       var(--shadow-control),
       0 0 0 3px color-mix(in oklab, var(--ring) 18%, transparent);
   }
 
-  input:not([type="range"], [type="radio"], [type="checkbox"]):user-invalid,
-  input[aria-invalid="true"],
-  select[aria-invalid="true"] {
-    border-color: var(--danger-solid);
+  :where(
+    input:not([type="range"], [type="radio"], [type="checkbox"]),
+    select
+  ):focus:not(:focus-visible) {
+    outline: none;
   }
 
-  input[aria-invalid="true"]:focus,
-  select[aria-invalid="true"]:focus {
-    border-color: var(--danger-solid);
+  :where(
+    input:not([type="range"], [type="radio"], [type="checkbox"]),
+    select
+  ):is(:user-invalid, [aria-invalid="true"]) {
+    border-color: var(--danger);
+  }
+
+  :where(
+    input:not([type="range"], [type="radio"], [type="checkbox"]),
+    select
+  ):is(:user-invalid, [aria-invalid="true"]):focus {
+    border-color: var(--danger);
     box-shadow:
       var(--shadow-control),
-      0 0 0 3px color-mix(in oklab, var(--danger-solid) 20%, transparent);
+      0 0 0 3px color-mix(in oklab, var(--danger) 22%, transparent);
   }
 
   input[readonly] {
@@ -261,6 +274,14 @@
 
   :focus-visible {
     outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  :where(
+    input:not([type="range"], [type="radio"], [type="checkbox"]),
+    select
+  ):is(:user-invalid, [aria-invalid="true"]):focus-visible {
+    outline: 2px solid var(--danger);
     outline-offset: 2px;
   }
 
@@ -859,7 +880,7 @@
 
   .scope input[type="radio"]:checked + .scope-option {
     background-color: var(--primary);
-    border-color: var(--primary);
+    border-color: var(--link);
     color: var(--primary-fg);
     font-weight: 600;
     box-shadow: var(--shadow-solid);
@@ -1040,10 +1061,21 @@
   }
 
   .settings-sidebar nav a[aria-current="location"] {
+    position: relative;
     background-color: var(--selected);
     color: var(--fg);
     font-weight: 600;
     box-shadow: var(--shadow-selected);
+  }
+
+  .settings-sidebar nav a[aria-current="location"]::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block: var(--space-1_5);
+    inline-size: 3px;
+    border-radius: var(--radius-full);
+    background-color: var(--link);
   }
 
   .settings-sidebar nav a[aria-current="location"] svg.icon {
@@ -1136,7 +1168,7 @@
     min-inline-size: 0;
     block-size: var(--space-5);
     margin: 0;
-    accent-color: var(--primary);
+    accent-color: var(--link);
     cursor: pointer;
   }
 
@@ -1186,7 +1218,7 @@
   }
 
   .appearance-control {
-    min-inline-size: 11rem;
+    min-inline-size: min(11rem, 100%);
   }
 
   .settings-actions {
@@ -1224,10 +1256,12 @@
     background-color: var(--card);
     color: var(--fg);
     box-shadow: var(--shadow-modal);
+    overscroll-behavior: contain;
   }
 
   .confirm-dialog::backdrop {
     background-color: rgb(0 0 0 / 0.45);
+    overscroll-behavior: contain;
   }
 
   .confirm-dialog h2 {
@@ -1301,8 +1335,14 @@
     .maker-link,
     .scope-option,
     .settings-sidebar nav a,
-    select {
+    select,
+    input:not([type="range"], [type="radio"], [type="checkbox"]),
+    .quality-row input[type="range"] {
       min-block-size: var(--touch-h);
+    }
+
+    .btn-icon {
+      min-inline-size: var(--touch-h);
     }
   }
 
@@ -1313,6 +1353,15 @@
       background-color: SelectedItem;
       color: SelectedItemText;
       border: 2px solid SelectedItem;
+      box-shadow: none;
+    }
+
+    .settings-sidebar nav a[aria-current="location"] svg.icon {
+      color: SelectedItemText;
+    }
+
+    .settings-sidebar nav a[aria-current="location"]::before {
+      background-color: SelectedItemText;
     }
 
     .scope-option,

@@ -99,6 +99,7 @@ async function verifyContrast(page, theme) {
       primaryBg: getComputedStyle(primaryBtn).backgroundColor,
       primaryLabel: getComputedStyle(primaryBtn).color,
       link: resolve("var(--link)"),
+      danger: resolve("var(--danger)"),
       mutedFg: resolve("var(--muted-fg)"),
       controlBorder: resolve("var(--control-border)"),
       controlFill: resolve("var(--control-fill)"),
@@ -145,6 +146,16 @@ async function verifyContrast(page, theme) {
   assert(
     ratio(colors.controlBorder, colors.controlFill) >= 3.0,
     `${theme}: control border non-text contrast >= 3:1`,
+  );
+  assert(
+    ratio(colors.danger, colors.controlFill) >= 3.0 &&
+      ratio(colors.danger, colors.secondary) >= 3.0,
+    `${theme}: invalid input border non-text contrast >= 3:1`,
+  );
+  assert(
+    ratio(colors.link, colors.secondary) >= 3.0 &&
+      ratio(colors.link, colors.card) >= 3.0,
+    `${theme}: accent/active indicator non-text contrast >= 3:1`,
   );
 }
 
@@ -266,6 +277,32 @@ async function runUIContract({
         document.documentElement.dataset.theme = theme;
       }, theme);
       await verifyContrast(settings, theme);
+      await settings.focus("#endpoint");
+      await settings.keyboard.press("Tab");
+      const focusedOutline = await settings.evaluate(() => {
+        const active = document.activeElement;
+        const style = getComputedStyle(active);
+        return {
+          id: active?.id,
+          outlineWidth: style.outlineWidth,
+          outlineStyle: style.outlineStyle,
+        };
+      });
+      assert.equal(
+        focusedOutline.id,
+        "bucketName",
+        `Settings ${theme}: Tab moved focus to #bucketName`,
+      );
+      assert.equal(
+        focusedOutline.outlineStyle,
+        "solid",
+        `Settings ${theme}: keyboard :focus-visible renders solid outline on inputs`,
+      );
+      assert.equal(
+        focusedOutline.outlineWidth,
+        "2px",
+        `Settings ${theme}: keyboard :focus-visible renders 2px outline on inputs`,
+      );
       for (const width of [1280, 860, 390]) {
         await settings.setViewport({ width, height: 900 });
         await verifyUI(settings, `Settings ${theme} ${width}`);

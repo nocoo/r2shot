@@ -12,6 +12,7 @@ const urlInput = document.getElementById("result-url");
 const copyButton = document.getElementById("copy");
 let configured = false;
 let busy = false;
+let owningCapture = false;
 let copyTimer;
 let activeTabId;
 let activeWindowId;
@@ -38,6 +39,11 @@ function clearRemoteSessionState() {
 
 function setBusy(nextBusy) {
   busy = nextBusy;
+  if (nextBusy && scope.contains(document.activeElement)) {
+    captureButton.focus();
+  }
+  const restoreFocusToCapture =
+    !nextBusy && document.activeElement === cancelButton;
   scope.disabled = nextBusy;
   cancelButton.hidden = !nextBusy;
   if (nextBusy) {
@@ -49,6 +55,9 @@ function setBusy(nextBusy) {
     captureButton.removeAttribute("aria-busy");
     captureButton.disabled = !configured;
     captureButton.querySelector("[data-i18n]").textContent = t("captureUpload");
+    if (restoreFocusToCapture && !captureButton.hidden) {
+      captureButton.focus();
+    }
   }
 }
 
@@ -73,6 +82,7 @@ function resetCopy(clearStatus = false) {
 async function capture(event) {
   event?.preventDefault();
   if (busy || !configured) return;
+  owningCapture = true;
   setBusy(true);
   result.hidden = true;
   resetCopy();
@@ -95,6 +105,7 @@ async function capture(event) {
   } catch (error) {
     showStatus(status, error.message || t("captureFailed"), "error");
   } finally {
+    owningCapture = false;
     setBusy(false);
   }
 }
@@ -136,7 +147,13 @@ async function readConfig() {
 }
 
 function applySessionState(state) {
-  if (!state || state.status === "idle") return;
+  if (!state || state.status === "idle") {
+    if (busy) {
+      setBusy(false);
+      showStatus(status, t("errCaptureCancelled"), "error");
+    }
+    return;
+  }
   if (state.status === "working") {
     setBusy(true);
     result.hidden = true;
@@ -207,17 +224,18 @@ async function init() {
       hostEl.textContent = hostText;
       hostEl.title = hostText;
     }
-    await restoreSessionState();
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === "local" && changes.r2config) {
         readConfig().catch((error) =>
           showStatus(status, error.message, "error"),
         );
       }
-      if (area === "session" && changes.r2shot_capture_state?.newValue) {
+      if (area === "session" && "r2shot_capture_state" in changes) {
+        if (owningCapture) return;
         applySessionState(changes.r2shot_capture_state.newValue);
       }
     });
+    await restoreSessionState();
   } catch (error) {
     showStatus(status, error.message || t("loadFailed"), "error");
   }

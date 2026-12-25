@@ -78,11 +78,11 @@ function updateOutputPreview() {
 
 function changed() {
   testRevision++;
+  showStatus(connectionStatus, "");
   if (!dirty) {
     dirty = true;
     showStatus(saveStatus, t("unsavedChanges"));
   }
-  showStatus(connectionStatus, "");
   updateOutputPreview();
 }
 
@@ -229,9 +229,18 @@ async function testConnection() {
   }
 }
 
+function isUserInvalid(element) {
+  try {
+    return element.matches(":user-invalid");
+  } catch {
+    return false;
+  }
+}
+
 async function performClearCredentials() {
   try {
     await clearConfig();
+    form.reset();
     for (const key of keys) {
       fields[key].value = String(DEFAULT_R2_CONFIG[key]);
       clearFieldError(key);
@@ -250,10 +259,19 @@ async function performClearCredentials() {
 }
 
 function openClearDialog() {
-  if (document.getElementById("settings-fields").disabled) return;
+  if (
+    saving ||
+    testing ||
+    document.getElementById("settings-fields").disabled
+  ) {
+    return;
+  }
   if (typeof clearDialog?.showModal === "function") {
     clearDialog.showModal();
-  } else {
+  } else if (
+    typeof globalThis.confirm === "function" &&
+    globalThis.confirm(t("clearCredentialsConfirm"))
+  ) {
     void performClearCredentials();
   }
 }
@@ -270,7 +288,8 @@ async function init() {
     fields[key].addEventListener("blur", () => {
       if (
         fields[key].value.trim() ||
-        fields[key].hasAttribute("aria-invalid")
+        fields[key].hasAttribute("aria-invalid") ||
+        isUserInvalid(fields[key])
       ) {
         validateSingleField(key);
       }

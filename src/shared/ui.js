@@ -1,7 +1,7 @@
 import { getVersion } from "./version";
 
-let lastAnnouncement = "";
-let toggleNonce = false;
+let lastEmitted = "";
+let pendingAnnounceFrame = null;
 
 export function t(key, substitutions) {
   return chrome.i18n.getMessage(key, substitutions) || key;
@@ -18,18 +18,24 @@ export function resolveErrorMessage(response, fallbackKey) {
 export function announce(message) {
   const region = document.getElementById("sr-status");
   if (!region) return;
+  if (
+    pendingAnnounceFrame !== null &&
+    typeof cancelAnimationFrame === "function"
+  ) {
+    cancelAnimationFrame(pendingAnnounceFrame);
+    pendingAnnounceFrame = null;
+  }
   if (!message) {
     region.textContent = "";
-    lastAnnouncement = "";
+    lastEmitted = "";
     return;
   }
-  const text =
-    message === lastAnnouncement && toggleNonce ? `${message}\u00A0` : message;
-  lastAnnouncement = message;
-  toggleNonce = !toggleNonce;
+  const text = message === lastEmitted ? `${message}\u00A0` : message;
+  lastEmitted = text;
   region.textContent = "";
   if (typeof requestAnimationFrame === "function") {
-    requestAnimationFrame(() => {
+    pendingAnnounceFrame = requestAnimationFrame(() => {
+      pendingAnnounceFrame = null;
       region.textContent = text;
     });
   } else {
@@ -38,14 +44,22 @@ export function announce(message) {
 }
 
 export function showStatus(element, message, state = "idle") {
-  element.querySelector("[data-status-message]").textContent = message;
+  const target = element.querySelector("[data-status-message]");
+  const hadMessage = Boolean(target.textContent);
+  target.textContent = message;
   element.dataset.state = message ? state : "";
-  if (message) announce(message);
+  if (message) {
+    announce(message);
+  } else if (hadMessage) {
+    announce("");
+  }
 }
 
 export function applyTheme(theme) {
+  const meta = document.querySelector('meta[name="color-scheme"]');
   if (theme === "light" || theme === "dark") {
     document.documentElement.dataset.theme = theme;
+    if (meta) meta.setAttribute("content", theme);
     try {
       localStorage.setItem("r2shot_theme", theme);
     } catch {
@@ -53,6 +67,7 @@ export function applyTheme(theme) {
     }
   } else {
     delete document.documentElement.dataset.theme;
+    if (meta) meta.setAttribute("content", "light dark");
     try {
       localStorage.removeItem("r2shot_theme");
     } catch {
